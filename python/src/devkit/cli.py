@@ -19,7 +19,10 @@ for _stream in (sys.stdout, sys.stderr):
 
 # La consola clásica de Windows no siempre pinta bien ✔/✘: ahí usamos ASCII.
 _UNICODE = not IS_WIN or bool(os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"))
-OK, ERR, SKIP, INFO = ("✔", "✘", "-", "ℹ") if _UNICODE else ("OK", "X", "-", "i")
+if _UNICODE:
+    OK, ERR, SKIP, INFO, UP, DOWN, BOTH, TODO, NONE = "✔", "✘", "-", "ℹ", "↑", "↓", "↕", "→", "·"
+else:
+    OK, ERR, SKIP, INFO, UP, DOWN, BOTH, TODO, NONE = "OK", "X", "-", "i", "^", "v", "<>", ">", "."
 
 _COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 if _COLOR and IS_WIN:
@@ -42,9 +45,11 @@ class RunResult:
 
 def git(args: list[str], cwd: str | None = None) -> RunResult:
     """Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción."""
+    # GIT_TERMINAL_PROMPT=0: si faltan credenciales, falla en vez de quedarse esperando
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
         p = subprocess.run(
-            ["git", *args], cwd=cwd, capture_output=True, text=True,
+            ["git", *args], cwd=cwd, env=env, capture_output=True, text=True,
             encoding="utf-8", errors="replace",
         )
     except OSError as e:

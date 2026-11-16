@@ -11,8 +11,29 @@ Probar sin instalar: `npx -p @<usuario>/devkit pullall`
 
 | Comando | Qué hace |
 |---|---|
-| `pullall [carpeta] [-j N]` | fetch + fast-forward de todas las ramas de todos los repos |
-| `devkit list\|update\|version` | gestiona la colección |
+| `statusall` | Estado de todos los repos: rama actual, cambios sin commitear, stashes y qué ramas tienen commits por subir o bajar. No cambia nada. `--fetch` para compararlo con el remoto real. |
+| `pullall` | fetch + fast-forward de todas las ramas con upstream. Nunca hace merges. |
+| `pushall` | push de las ramas con commits por subir. Nunca fuerza, no publica ramas nuevas ni recrea ramas borradas. |
+| `pruneall` | Borra las ramas cuyo remoto ya no existe (PR mergeado), solo si todos sus commits siguen en el remoto. Nunca la rama actual. |
+| `devkit` | `list`, `update` y `version` de la colección. |
+
+Todas buscan repos en `[carpeta]` (por defecto, la actual) hasta 2 niveles,
+procesan 8 repos en paralelo (`-j N`), aceptan `-h` y salen con código 1 si algo
+falló. Las que cambian algo (`pushall`, `pruneall`) admiten `-n`/`--dry-run`.
+
+Están pensadas para usarse juntas; cada una te dice cuál toca después:
+
+```text
+$ statusall --fetch
+=== api === main · 2 cambios sin commitear
+  ↓ main (3 commits por bajar: pullall)
+  ↑ feature-x (1 commit por subir: pushall)
+  - fix-login (la rama remota ya no existe: pruneall)
+
+$ pullall      # baja lo nuevo
+$ pushall      # sube lo tuyo
+$ pruneall     # limpia las ramas de PRs ya mergeados
+```
 
 También disponible en PyPI: `uv tool install <usuario>-devkit`.
 Código y documentación: https://github.com/<usuario>/devkit

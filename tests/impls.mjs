@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PY = process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
-const PY_MODULES = { devkit: 'devkit.manager', pullall: 'devkit.pullall' };
+const PY_MODULES = {
+  devkit: 'devkit.manager',
+  statusall: 'devkit.statusall',
+  pullall: 'devkit.pullall',
+  pushall: 'devkit.pushall',
+  pruneall: 'devkit.pruneall',
+};
 
 const exec = (cmd, args, env = {}) => {
   const r = spawnSync(cmd, args, { env: { ...process.env, NO_COLOR: '1', ...env }, encoding: 'utf8' });

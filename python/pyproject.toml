@@ -23,6 +23,9 @@ Repository = "https://github.com/<usuario>/devkit"
 [project.scripts]
 devkit = "devkit.manager:main"
 pullall = "devkit.pullall:main"
+statusall = "devkit.statusall:main"
+pushall = "devkit.pushall:main"
+pruneall = "devkit.pruneall:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/devkit"]

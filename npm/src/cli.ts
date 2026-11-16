@@ -10,8 +10,8 @@ process.stdout.on('error', (e: NodeJS.ErrnoException) => { if (e.code === 'EPIPE
 // no siempre pinta bien ✔/✘: ahí usamos ASCII.
 const unicode = !isWin || Boolean(process.env.WT_SESSION || process.env.TERM_PROGRAM);
 export const sym = unicode
-  ? { ok: '✔', err: '✘', skip: '-', info: 'ℹ' }
-  : { ok: 'OK', err: 'X', skip: '-', info: 'i' };
+  ? { ok: '✔', err: '✘', skip: '-', info: 'ℹ', up: '↑', down: '↓', both: '↕', todo: '→', none: '·' }
+  : { ok: 'OK', err: 'X', skip: '-', info: 'i', up: '^', down: 'v', both: '<>', todo: '>', none: '.' };
 
 const color = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
 const paint = (code: number) => (s: string) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -22,7 +22,9 @@ export interface RunResult { code: number; stdout: string; stderr: string }
 /** Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción. */
 export function git(args: string[], cwd?: string): Promise<RunResult> {
   return new Promise((resolve) => {
-    const p = spawn('git', args, { cwd, windowsHide: true });
+    // GIT_TERMINAL_PROMPT=0: si faltan credenciales, falla en vez de quedarse esperando
+    const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+    const p = spawn('git', args, { cwd, env, windowsHide: true });
     let stdout = '', stderr = '';
     p.stdout.on('data', (d) => (stdout += d));
     p.stderr.on('data', (d) => (stderr += d));

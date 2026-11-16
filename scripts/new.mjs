@@ -11,6 +11,7 @@ if (!name || !/^[a-z][a-z0-9-]*$/.test(name)) {
 const p = (f) => fileURLToPath(new URL(`../${f}`, import.meta.url));
 const edit = (f, fn) => writeFileSync(p(f), fn(readFileSync(p(f), 'utf8')));
 const mod = name.replaceAll('-', '_'); // nombre de módulo Python válido
+const key = /^[a-z]\w*$/.test(name) ? name : `'${name}'`; // clave de objeto JS
 const ts = `npm/src/${name}.ts`, py = `python/src/devkit/${mod}.py`;
 if (existsSync(p(ts)) || existsSync(p(py))) { console.error(`✘ ya existe ${name}`); process.exit(1); }
 
@@ -60,9 +61,9 @@ edit('npm/package.json', (s) => {
   return JSON.stringify(j, null, 2) + '\n';
 });
 edit('python/pyproject.toml', (s) => s.replace(/(\[project\.scripts\]\n(?:.+\n)*)/, `$1${name} = "devkit.${mod}:main"\n`));
-edit('npm/src/tools.ts', (s) => s.replace(/\n};/, `\n  '${name}': '${desc}',\n};`));
+edit('npm/src/tools.ts', (s) => s.replace(/\n};/, `\n  ${key}: '${desc}',\n};`));
 edit('python/src/devkit/tools.py', (s) => s.replace(/\n}/, `\n    "${name}": "${desc}",\n}`));
-edit('tests/impls.mjs', (s) => s.replace(/(const PY_MODULES = \{[^}]*)/, `$1, '${name}': 'devkit.${mod}'`));
+edit('tests/impls.mjs', (s) => s.replace(/\n};/, `\n  ${key}: 'devkit.${mod}',\n};`));
 
 console.log(`✔ creados ${ts} y ${py}
   Registrado en package.json, pyproject.toml, tools.ts, tools.py y tests/impls.mjs.

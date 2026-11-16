@@ -19,23 +19,45 @@ Actualizar: `devkit update` (usa npm, uv, pipx o pip según cómo se instaló).
 
 | Comando | Qué hace |
 |---|---|
-| `pullall [carpeta] [-j N]` | fetch + fast-forward de todas las ramas de todos los repos (en paralelo) |
-| `devkit list\|update\|version` | gestiona la colección |
+| `statusall` | Estado de todos los repos: rama actual, cambios sin commitear, stashes y qué ramas tienen commits por subir o bajar. No cambia nada. `--fetch` para compararlo con el remoto real. |
+| `pullall` | fetch + fast-forward de todas las ramas con upstream. Nunca hace merges. |
+| `pushall` | push de las ramas con commits por subir. Nunca fuerza, no publica ramas nuevas ni recrea ramas borradas. |
+| `pruneall` | Borra las ramas cuyo remoto ya no existe (PR mergeado), solo si todos sus commits siguen en el remoto. Nunca la rama actual. |
+| `devkit` | `list`, `update` y `version` de la colección. |
 
-Todas aceptan `-h`.
+Todas buscan repos en `[carpeta]` (por defecto, la actual) hasta 2 niveles,
+procesan 8 repos en paralelo (`-j N`), aceptan `-h` y salen con código 1 si algo
+falló. Las que cambian algo (`pushall`, `pruneall`) admiten `-n`/`--dry-run`.
+
+Están pensadas para usarse juntas; cada una te dice cuál toca después:
+
+```text
+$ statusall --fetch
+=== api === main · 2 cambios sin commitear
+  ↓ main (3 commits por bajar: pullall)
+  ↑ feature-x (1 commit por subir: pushall)
+  - fix-login (la rama remota ya no existe: pruneall)
+
+$ pullall      # baja lo nuevo
+$ pushall      # sube lo tuyo
+$ pruneall     # limpia las ramas de PRs ya mergeados
+```
 
 ## Estructura
 
 ```
 npm/                 paquete npm (TypeScript → dist/)
-  src/cli.ts         utilidades comunes: git(), colores, ayuda…
+  src/cli.ts         utilidades: git(), colores, símbolos, ayuda…
+  src/repos.ts       lo común de las *all: argumentos, buscar repos, estado de ramas, salida
   src/tools.ts       registro nombre → descripción
   src/<tool>.ts      una herramienta por archivo
 python/              paquete PyPI
   src/devkit/cli.py      las mismas utilidades
+  src/devkit/repos.py    lo mismo que repos.ts
   src/devkit/tools.py    el mismo registro
   src/devkit/<tool>.py   una herramienta por archivo
 tests/               tests de caja negra que se ejecutan contra LAS DOS implementaciones
+  scenario.mjs       repos de prueba con todos los casos (por subir, por bajar, separados…)
 scripts/             new.mjs (crear herramienta) y release.mjs (versionar)
 ```
 
