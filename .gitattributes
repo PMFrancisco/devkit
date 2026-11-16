@@ -1,0 +1,2 @@
+# Saltos de línea LF siempre (un shebang con CRLF rompe los scripts en Linux/macOS)
+* text=auto eol=lf

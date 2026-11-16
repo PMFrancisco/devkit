@@ -1,20 +1,23 @@
 {
   "name": "@<usuario>/devkit",
-  "version": "0.1.0",
-  "description": "Mis herramientas de línea de comandos",
+  "version": "0.2.0",
+  "description": "Mis herramientas de línea de comandos (Linux, macOS y Windows)",
   "license": "MIT",
+  "type": "module",
   "bin": {
-    "devkit": "bin/devkit",
-    "pullall": "bin/pullall"
+    "devkit": "bin/devkit.js",
+    "pullall": "bin/pullall.js"
   },
   "files": [
     "bin/",
-    "install.sh"
+    "lib/"
   ],
-  "os": [
-    "linux",
-    "darwin"
-  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
   "publishConfig": {
     "access": "public"
   },

@@ -1,46 +1,50 @@
 # devkit
 
-Mis herramientas de línea de comandos.
+Mis herramientas de línea de comandos. Funcionan en **Linux, macOS y Windows**
+(cmd, PowerShell, Git Bash y WSL). Solo necesitan Node ≥ 18 y git.
 
 ## Instalar
-
-Con npm:
 
 ```bash
 npm install -g @<usuario>/devkit
 ```
 
-Sin npm (solo git + bash):
+Probar sin instalar: `npx -p @<usuario>/devkit pullall`
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/<usuario>/devkit/main/install.sh | bash
-```
-
-o desde un clon: `./install.sh`. Enlaza cada script de `bin/` en `~/.local/bin`.
-
-`devkit update` funciona en ambos casos (usa `npm` o `git pull` según cómo se instaló).
-Requiere bash: Linux, macOS o WSL en Windows.
+Actualizar: `devkit update` · Desinstalar: `npm uninstall -g @<usuario>/devkit`
 
 ## Herramientas
 
 | Comando | Qué hace |
 |---|---|
-| `pullall [carpeta]` | fetch + fast-forward de todas las ramas de todos los repos |
-| `devkit list\|update\|new\|uninstall` | gestiona la colección |
+| `pullall [carpeta] [-j N]` | fetch + fast-forward de todas las ramas de todos los repos (en paralelo) |
+| `devkit list\|update\|new\|version` | gestiona la colección |
 
-## Añadir una herramienta
+Todas aceptan `-h`.
+
+## Desarrollo
 
 ```bash
-devkit new mi-tool   # crea bin/mi-tool, lo añade a "bin" en package.json y lo enlaza
+git clone https://github.com/<usuario>/devkit && cd devkit
+npm link             # instala los comandos apuntando a tu clon: los cambios se ven al momento
+devkit new mi-tool   # crea bin/mi-tool.js, lo registra en package.json y lo enlaza
+npm test
 ```
 
-## Publicar una versión en npm
+Reglas para que todo siga funcionando en los 3 sistemas:
+
+- Solo Node, sin dependencias. Nada de bash ni comandos de Unix (`grep`, `sed`, `rm`…).
+- Ejecuta programas con `git()` / `npm()` de `lib/cli.js` (sin shell), nunca con strings de comando.
+- Rutas con `path.join`, nunca concatenando `/`.
+- La línea 2 de cada script es `// nombre: descripción` (la usa `devkit list`).
+
+La CI (`.github/workflows/test.yml`) ejecuta los tests e instala el paquete en
+Ubuntu, macOS y Windows con Node 18 y 22.
+
+## Publicar una versión
 
 ```bash
 npm version patch    # sube la versión y crea el tag de git
 npm publish
 git push --follow-tags
 ```
-
-Convención: la línea 2 de cada script es `# nombre: descripción` (la usa `devkit list`),
-y todo script acepta `-h`.
