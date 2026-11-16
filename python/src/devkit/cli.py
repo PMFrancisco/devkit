@@ -1,0 +1,87 @@
+"""Utilidades comunes para todas las herramientas (solo biblioteca estándar)."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from dataclasses import dataclass
+from typing import NoReturn
+
+IS_WIN = sys.platform == "win32"
+
+# Forzar UTF-8 en la salida: en Windows la consola puede usar otra codificación
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    except AttributeError:
+        pass
+
+# La consola clásica de Windows no siempre pinta bien ✔/✘: ahí usamos ASCII.
+_UNICODE = not IS_WIN or bool(os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"))
+OK, ERR, SKIP, INFO = ("✔", "✘", "-", "ℹ") if _UNICODE else ("OK", "X", "-", "i")
+
+_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+if _COLOR and IS_WIN:
+    os.system("")  # activa las secuencias ANSI en la consola de Windows
+
+
+def _paint(code: int):
+    return lambda s: f"\x1b[{code}m{s}\x1b[0m" if _COLOR else str(s)
+
+
+green, red, yellow, dim, bold = _paint(32), _paint(31), _paint(33), _paint(2), _paint(1)
+
+
+@dataclass
+class RunResult:
+    code: int
+    stdout: str
+    stderr: str
+
+
+def git(args: list[str], cwd: str | None = None) -> RunResult:
+    """Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción."""
+    try:
+        p = subprocess.run(
+            ["git", *args], cwd=cwd, capture_output=True, text=True,
+            encoding="utf-8", errors="replace",
+        )
+    except OSError as e:
+        return RunResult(-1, "", str(e))
+    return RunResult(p.returncode, p.stdout.strip(), p.stderr.strip())
+
+
+def require_git() -> None:
+    if git(["--version"]).code != 0:
+        fail("git no está instalado o no está en el PATH")
+
+
+def fail(msg: str, code: int = 1) -> NoReturn:
+    print(f"{red(ERR)} {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def help_if(argv: list[str], text: str) -> None:
+    """Muestra la ayuda y sale si se pasa -h/--help."""
+    if "-h" in argv or "--help" in argv:
+        print(text.strip())
+        sys.exit(0)
+
+
+def entrypoint(fn):
+    """Decorador para los main(): salida limpia con Ctrl+C o con `| head`."""
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except KeyboardInterrupt:
+            sys.exit(130)
+        except BrokenPipeError:
+            # Evita un segundo error al vaciar stdout en la salida del intérprete
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            sys.exit(0)
+
+    return wrapper

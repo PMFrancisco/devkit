@@ -1,0 +1,35 @@
+{
+  "name": "@<usuario>/devkit",
+  "version": "0.3.0",
+  "description": "Mis herramientas de línea de comandos (Linux, macOS y Windows)",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "devkit": "dist/devkit.js",
+    "pullall": "dist/pullall.js"
+  },
+  "files": [
+    "dist/"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "prepare": "tsc"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/<usuario>/devkit.git",
+    "directory": "npm"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,41 @@
+# Se ejecuta al hacer push de un tag vX.Y.Z (npm run release -- patch && git push --follow-tags).
+# Publica en npm y PyPI con "trusted publishing" (OIDC): no hace falta guardar tokens.
+name: release
+on:
+  push:
+    tags: ['v*.*.*']
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --prefix npm
+      - run: npm publish
+        working-directory: npm
+
+  pypi:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+        working-directory: python
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist/

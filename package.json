@@ -1,28 +1,10 @@
 {
-  "name": "@<usuario>/devkit",
-  "version": "0.2.0",
-  "description": "Mis herramientas de línea de comandos (Linux, macOS y Windows)",
-  "license": "MIT",
+  "private": true,
   "type": "module",
-  "bin": {
-    "devkit": "bin/devkit.js",
-    "pullall": "bin/pullall.js"
-  },
-  "files": [
-    "bin/",
-    "lib/"
-  ],
-  "engines": {
-    "node": ">=18"
-  },
   "scripts": {
-    "test": "node --test"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/<usuario>/devkit.git"
+    "build": "npm --prefix npm run build",
+    "test": "npm run build && node --test",
+    "new": "node scripts/new.mjs",
+    "release": "node scripts/release.mjs"
   }
 }
