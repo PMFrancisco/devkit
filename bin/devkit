@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# devkit: gestiona esta colección de herramientas
+set -eu
+
+# Directorio real del repo (resolviendo el symlink de ~/.local/bin)
+DEVKIT_HOME="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+BIN_DIR="${DEVKIT_BIN:-$HOME/.local/bin}"
+
+usage() {
+  cat <<USAGE
+Uso: devkit <comando>
+
+  list            Lista las herramientas disponibles
+  update          Actualiza (git pull) y reenlaza las herramientas
+  new <nombre>    Crea una herramienta nueva a partir de la plantilla
+  link            (Re)crea los enlaces en $BIN_DIR
+  uninstall       Quita los enlaces de $BIN_DIR
+USAGE
+}
+
+link() {
+  mkdir -p "$BIN_DIR"
+  for f in "$DEVKIT_HOME"/bin/*; do
+    [ -f "$f" ] || continue
+    chmod +x "$f"
+    ln -sfn "$f" "$BIN_DIR/$(basename "$f")"
+  done
+}
+
+case "${1:-}" in
+  list)
+    for f in "$DEVKIT_HOME"/bin/*; do
+      # La descripción es el primer comentario tras el shebang
+      desc=$(sed -n '2s/^# *//p' "$f")
+      printf '  %-12s %s\n' "$(basename "$f")" "${desc#*: }"
+    done ;;
+  update)
+    git -C "$DEVKIT_HOME" pull --ff-only --quiet
+    link
+    echo "✔ devkit actualizado" ;;
+  new)
+    name=${2:?Uso: devkit new <nombre>}
+    f="$DEVKIT_HOME/bin/$name"
+    [ -e "$f" ] && { echo "✘ ya existe: $f" >&2; exit 1; }
+    cat > "$f" <<TPL
+#!/usr/bin/env bash
+# $name: describe aquí lo que hace
+set -euo pipefail
+
+case "\${1:-}" in -h|--help)
+  echo "Uso: $name [args]"
+  exit 0 ;;
+esac
+
+echo "Hola desde $name"
+TPL
+    chmod +x "$f"
+    link
+    echo "✔ creado $f (ya disponible como '$name')" ;;
+  link) link; echo "✔ enlaces creados en $BIN_DIR" ;;
+  uninstall)
+    for f in "$DEVKIT_HOME"/bin/*; do
+      l="$BIN_DIR/$(basename "$f")"
+      [ -L "$l" ] && rm "$l"
+    done
+    echo "✔ enlaces eliminados (el repo sigue en $DEVKIT_HOME)" ;;
+  *) usage ;;
+esac
