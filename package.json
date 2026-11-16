@@ -1,0 +1,25 @@
+{
+  "name": "@<usuario>/devkit",
+  "version": "0.1.0",
+  "description": "Mis herramientas de línea de comandos",
+  "license": "MIT",
+  "bin": {
+    "devkit": "bin/devkit",
+    "pullall": "bin/pullall"
+  },
+  "files": [
+    "bin/",
+    "install.sh"
+  ],
+  "os": [
+    "linux",
+    "darwin"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/<usuario>/devkit.git"
+  }
+}

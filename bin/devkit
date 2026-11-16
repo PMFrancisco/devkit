@@ -5,6 +5,10 @@ set -eu
 # Directorio real del repo (resolviendo el symlink de ~/.local/bin)
 DEVKIT_HOME="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 BIN_DIR="${DEVKIT_BIN:-$HOME/.local/bin}"
+PKG_NAME=$(sed -n 's/^ *"name": *"\(.*\)",*$/\1/p' "$DEVKIT_HOME/package.json" 2>/dev/null | head -1)
+
+# ¿Instalado con git (install.sh) o con npm?
+is_git() { [ -d "$DEVKIT_HOME/.git" ]; }
 
 usage() {
   cat <<USAGE
@@ -35,11 +39,16 @@ case "${1:-}" in
       printf '  %-12s %s\n' "$(basename "$f")" "${desc#*: }"
     done ;;
   update)
-    git -C "$DEVKIT_HOME" pull --ff-only --quiet
-    link
+    if is_git; then
+      git -C "$DEVKIT_HOME" pull --ff-only --quiet
+      link
+    else
+      npm install -g "${PKG_NAME}@latest"
+    fi
     echo "✔ devkit actualizado" ;;
   new)
     name=${2:?Uso: devkit new <nombre>}
+    is_git || { echo "✘ 'new' solo funciona en un clon del repo (no en la instalación de npm)" >&2; exit 1; }
     f="$DEVKIT_HOME/bin/$name"
     [ -e "$f" ] && { echo "✘ ya existe: $f" >&2; exit 1; }
     cat > "$f" <<TPL
@@ -55,10 +64,21 @@ esac
 echo "Hola desde $name"
 TPL
     chmod +x "$f"
+    # Registrar el comando en package.json para que npm también lo instale
+    if command -v node >/dev/null && [ -f "$DEVKIT_HOME/package.json" ]; then
+      node -e '
+        const fs = require("fs"), [p, n] = process.argv.slice(1);
+        const j = JSON.parse(fs.readFileSync(p));
+        j.bin[n] = "bin/" + n;
+        j.bin = Object.fromEntries(Object.entries(j.bin).sort());
+        fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+      ' "$DEVKIT_HOME/package.json" "$name"
+    fi
     link
     echo "✔ creado $f (ya disponible como '$name')" ;;
-  link) link; echo "✔ enlaces creados en $BIN_DIR" ;;
+  link) is_git || { echo "✘ con npm los enlaces los gestiona npm" >&2; exit 1; }; link; echo "✔ enlaces creados en $BIN_DIR" ;;
   uninstall)
+    is_git || { echo "Instalado con npm: npm uninstall -g $PKG_NAME"; exit 0; }
     for f in "$DEVKIT_HOME"/bin/*; do
       l="$BIN_DIR/$(basename "$f")"
       [ -L "$l" ] && rm "$l"
