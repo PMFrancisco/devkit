@@ -21,7 +21,7 @@ await forEachRepo(o, async (dir, r) => {
 
   for (const b of await branches(dir)) {
     if (!b.gone) continue;
-    if (b.current) { r.skip(b.name, 'es la rama actual: cambia de rama para borrarla'); continue; }
+    if (b.current) { r.skip(b.name, 'es la rama actual: switchall --default'); continue; }
 
     if (!b.safe) { r.skip(b.name, `tiene commits que solo están en local; si sobra: git branch -D ${b.name}`); continue; }
     if (o.dryRun) { r.todo(b.name, 'se borraría'); continue; }

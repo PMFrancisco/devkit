@@ -9,4 +9,5 @@ TOOLS = {
     "pullall": "fetch + fast-forward de todas las ramas de todos los repos",
     "pushall": "push de las ramas que van por delante del remoto",
     "pruneall": "borra las ramas cuyo remoto ya no existe, si es seguro",
+    "switchall": "cambia todos los repos a una rama (o a la de por defecto)",
 }

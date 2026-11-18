@@ -8,7 +8,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Optional
 
 from .cli import ERR, INFO, OK, SKIP, TODO, bold, dim, fail, git, green, help_if, red, require_git, yellow
 
@@ -23,13 +23,23 @@ class Opts:
     jobs: int = 8
     dry_run: bool = False
     fetch: bool = False
+    flags: set = field(default_factory=set)   # flags extra de la herramienta (p. ej. --default)
+    args: list = field(default_factory=list)  # argumentos delante de la carpeta (p. ej. <rama>)
 
 
-def parse_args(argv: list[str], help: str, dry_run: bool = False, fetch: bool = False) -> Opts:
-    """Parsea los argumentos comunes. Solo acepta --dry-run/--fetch si la herramienta los admite."""
+def parse_args(
+    argv: list[str],
+    help: str,
+    dry_run: bool = False,
+    fetch: bool = False,
+    flags: tuple = (),
+    args: Optional[Callable[[Opts], list]] = None,
+) -> Opts:
+    """Parsea los argumentos comunes. Solo acepta --dry-run/--fetch/flags si la herramienta los admite.
+    args: nombres de los argumentos obligatorios antes de [carpeta]; puede depender de los flags."""
     help_if(argv, help)
     o = Opts(root=Path("."))
-    got_root = False
+    positional: list[str] = []
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -45,14 +55,20 @@ def parse_args(argv: list[str], help: str, dry_run: bool = False, fetch: bool = 
             o.dry_run = True
         elif fetch and a == "--fetch":
             o.fetch = True
-        elif a.startswith("-"):
+        elif a in flags:
+            o.flags.add(a)
+        elif a.startswith("-") and a != "-":
             fail(f"opción desconocida: {a} (usa -h para ver la ayuda)")
-        elif not got_root:
-            o.root, got_root = Path(a), True
         else:
-            fail(f"sobra el argumento: {a}")
+            positional.append(a)
         i += 1
-    o.root = o.root.resolve()
+    names = args(o) if args else []
+    if len(positional) < len(names):
+        fail(f"falta el argumento <{names[len(positional)]}> (usa -h para ver la ayuda)")
+    o.args, positional = positional[: len(names)], positional[len(names) :]
+    if len(positional) > 1:
+        fail(f"sobra el argumento: {positional[1]}")
+    o.root = Path(positional[0] if positional else ".").resolve()
     if not o.root.exists():
         fail(f"no existe la carpeta {o.root}")
     return o

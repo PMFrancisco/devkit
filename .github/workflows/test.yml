@@ -40,10 +40,10 @@ jobs:
         run: |
           cd npm && npm pack
           npm install -g ./*.tgz
-          for t in statusall pullall pushall pruneall; do $t --help >/dev/null; done && devkit list
+          for t in statusall pullall pushall pruneall switchall; do $t --help >/dev/null; done && devkit list
           npm uninstall -g "$(node -p "require('./package.json').name")"
       - name: Instalar paquete PyPI
         run: |
           cd python && uv build
           uv tool install --python ${{ matrix.python }} dist/*.whl
-          for t in statusall pullall pushall pruneall; do $t --help >/dev/null; done && devkit list
+          for t in statusall pullall pushall pruneall switchall; do $t --help >/dev/null; done && devkit list

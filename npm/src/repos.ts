@@ -4,17 +4,32 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve, relative } from 'node:path';
 import { git, sym, c, fail, helpIf, pool, requireGit } from './cli.js';
 
-export interface Opts { root: string; jobs: number; dryRun: boolean; fetch: boolean }
+export interface Opts {
+  root: string;
+  jobs: number;
+  dryRun: boolean;
+  fetch: boolean;
+  flags: Set<string>; // flags extra de la herramienta (p. ej. --default)
+  args: string[];     // argumentos que van delante de la carpeta (p. ej. <rama>)
+}
+
+export interface Allow {
+  dryRun?: boolean;
+  fetch?: boolean;
+  flags?: string[];
+  /** Nombres de los argumentos obligatorios antes de [carpeta]; puede depender de los flags. */
+  args?: (o: Opts) => string[];
+}
 
 export const COMMON_HELP = `
   [carpeta]   dónde buscar repos, hasta 2 niveles (por defecto, la actual)
   -j N        repos en paralelo (por defecto 8)`;
 
 /** Parsea los argumentos comunes. Solo acepta --dry-run/--fetch si la herramienta los admite. */
-export function parseArgs(argv: string[], help: string, allow: { dryRun?: boolean; fetch?: boolean } = {}): Opts {
+export function parseArgs(argv: string[], help: string, allow: Allow = {}): Opts {
   helpIf(argv, help);
-  const o: Opts = { root: '.', jobs: 8, dryRun: false, fetch: false };
-  let gotRoot = false;
+  const o: Opts = { root: '.', jobs: 8, dryRun: false, fetch: false, flags: new Set(), args: [] };
+  const positional: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === '-j' || a === '--jobs') {
@@ -23,11 +38,15 @@ export function parseArgs(argv: string[], help: string, allow: { dryRun?: boolea
       o.jobs = n;
     } else if (allow.dryRun && (a === '-n' || a === '--dry-run')) o.dryRun = true;
     else if (allow.fetch && a === '--fetch') o.fetch = true;
-    else if (a.startsWith('-')) fail(`opción desconocida: ${a} (usa -h para ver la ayuda)`);
-    else if (!gotRoot) { o.root = a; gotRoot = true; }
-    else fail(`sobra el argumento: ${a}`);
+    else if (allow.flags?.includes(a)) o.flags.add(a);
+    else if (a.startsWith('-') && a !== '-') fail(`opción desconocida: ${a} (usa -h para ver la ayuda)`);
+    else positional.push(a);
   }
-  o.root = resolve(o.root);
+  const names = allow.args?.(o) ?? [];
+  if (positional.length < names.length) fail(`falta el argumento <${names[positional.length]}> (usa -h para ver la ayuda)`);
+  o.args = positional.splice(0, names.length);
+  if (positional.length > 1) fail(`sobra el argumento: ${positional[1]}`);
+  o.root = resolve(positional[0] ?? '.');
   if (!existsSync(o.root)) fail(`no existe la carpeta ${o.root}`);
   return o;
 }

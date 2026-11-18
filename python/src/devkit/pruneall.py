@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> None:
             if not b.gone:
                 continue
             if b.current:
-                r.skip(b.name, "es la rama actual: cambia de rama para borrarla")
+                r.skip(b.name, "es la rama actual: switchall --default")
                 continue
             if not b.safe:
                 r.skip(b.name, f"tiene commits que solo están en local; si sobra: git branch -D {b.name}")

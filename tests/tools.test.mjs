@@ -1,13 +1,14 @@
 // Tests de caja negra: los mismos escenarios contra la implementación de npm y la de Python.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IMPLS } from './impls.mjs';
 import { scenario, git, L } from './scenario.mjs';
 
-const TOOLS = ['statusall', 'pullall', 'pushall', 'pruneall'];
+const TOOLS = ['statusall', 'pullall', 'pushall', 'pruneall', 'switchall'];
+const ARGS = { switchall: ['main'] }; // argumentos obligatorios antes de [carpeta]
 const SEPARADO = 'se ha separado del remoto: haz rebase o merge a mano';
 
 for (const impl of IMPLS) {
@@ -99,21 +100,74 @@ for (const impl of IMPLS) {
       const s = scenario(t);
       git(s.a, 'checkout', '-q', 'borrada');
       const r = run('pruneall', s.w);
-      assert.match(r.stdout, L('skip', 'borrada', 'es la rama actual: cambia de rama para borrarla'));
+      assert.match(r.stdout, L('skip', 'borrada', 'es la rama actual: switchall --default'));
       git(s.a, 'rev-parse', '--verify', 'refs/heads/borrada');
+    });
+
+    test('switchall cambia de rama y crea la local si solo está en el remoto', (t) => {
+      const s = scenario(t);
+      const r = run('switchall', 'dev', s.w);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /=== a ===\n  (?:✔|OK) dev \(desde main\)$/m);
+      assert.match(r.stdout, /=== grupo\/b ===\n  (?:✔|OK) dev \(desde main; nueva, sigue a origin\/dev\)$/m);
+      assert.equal(git(s.a, 'branch', '--show-current'), 'dev');
+      assert.equal(git(s.b, 'branch', '--show-current'), 'dev');
+      assert.equal(git(s.b, 'rev-parse', '--abbrev-ref', 'dev@{upstream}'), 'origin/dev');
+    });
+
+    test('switchall --default vuelve a la rama por defecto y avisa si hay que bajar commits', (t) => {
+      const s = scenario(t);
+      git(s.a, 'switch', '-q', 'dev');
+      git(s.b, 'switch', '-q', 'dev');
+      const r = run('switchall', '--default', '--fetch', s.w);
+      assert.match(r.stdout, /=== a ===\n  (?:✔|OK) main \(desde dev; 1 commit por bajar: pullall\)$/m);
+      assert.match(r.stdout, /=== grupo\/b ===\n  (?:✔|OK) main \(desde dev; se ha separado del remoto\)$/m);
+      assert.match(r.stdout, /=== autor ===\n  (?:✔|OK) main \(ya estaba\)$/m);
+      assert.equal(git(s.a, 'branch', '--show-current'), 'main');
+    });
+
+    test('switchall se salta los repos con cambios sin commitear y las ramas que no existen', (t) => {
+      const s = scenario(t);
+      writeFileSync(join(s.a, 'f.txt'), '1');
+      git(s.a, 'add', 'f.txt');
+      git(s.a, 'commit', '-q', '-m', 'f');
+      writeFileSync(join(s.a, 'f.txt'), '2');
+      let r = run('switchall', 'dev', s.w);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, L('skip', 'dev', 'hay cambios sin commitear en main: haz commit o stash'));
+      assert.equal(git(s.a, 'branch', '--show-current'), 'main');
+      r = run('switchall', 'no-existe', s.w);
+      assert.match(r.stdout, L('skip', 'no-existe', 'no existe en este repo'));
+    });
+
+    test('switchall --dry-run no cambia nada', (t) => {
+      const s = scenario(t);
+      const r = run('switchall', 'dev', s.w, '-n');
+      assert.match(r.stdout, L('todo', 'dev', 'cambiaría desde main'));
+      assert.match(r.stdout, L('todo', 'dev', 'cambiaría desde main; nueva, sigue a origin/dev'));
+      assert.equal(git(s.a, 'branch', '--show-current'), 'main');
+      assert.throws(() => git(s.b, 'rev-parse', '--verify', 'refs/heads/dev'));
+    });
+
+    test('switchall sin rama pide la rama o --default', () => {
+      const r = run('switchall');
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /falta el argumento <rama>/);
     });
 
     for (const tool of TOOLS) {
       test(`${tool}: -h, opciones inválidas, carpeta inexistente y carpeta sin repos`, (t) => {
-        assert.match(run(tool, '-h').stdout, new RegExp(`^Uso: ${tool} \\[carpeta\\]`));
-        const bad = run(tool, '--no-existe');
+        const pre = ARGS[tool] ?? [];
+        assert.match(run(tool, '-h').stdout, new RegExp(`^Uso: ${tool} `));
+        const bad = run(tool, ...pre, '--no-existe');
         assert.equal(bad.status, 1);
         assert.match(bad.stderr, /opción desconocida: --no-existe/);
-        assert.match(run(tool, '-j', '0').stderr, /-j necesita un número entero mayor que 0/);
-        assert.match(run(tool, join(tmpdir(), 'no-existe-xyz')).stderr, /no existe la carpeta/);
+        assert.match(run(tool, ...pre, '-j', '0').stderr, /-j necesita un número entero mayor que 0/);
+        assert.match(run(tool, ...pre, join(tmpdir(), 'no-existe-xyz')).stderr, /no existe la carpeta/);
+        assert.match(run(tool, ...pre, '.', 'otra').stderr, /sobra el argumento: otra/);
         const empty = mkdtempSync(join(tmpdir(), 'vacio-'));
         t.after(() => rmSync(empty, { recursive: true }));
-        const r = run(tool, empty);
+        const r = run(tool, ...pre, empty);
         assert.equal(r.status, 0);
         assert.match(r.stdout, /No hay repos git en/);
       });
@@ -127,8 +181,9 @@ for (const impl of IMPLS) {
 }
 
 test('las dos implementaciones dan exactamente la misma salida', { skip: IMPLS.find((i) => i.skip)?.skip }, (t) => {
-  const steps = [['statusall'], ['statusall', '--fetch'], ['pullall'], ['pushall', '-n'], ['pushall'],
-    ['pruneall', '-n'], ['pruneall'], ['statusall'], ['devkit', 'list']];
+  const steps = [['statusall'], ['statusall', '--fetch'], ['switchall', 'dev', '-n'], ['switchall', 'dev'],
+    ['switchall', '--default'], ['pullall'], ['pushall', '-n'], ['pushall'], ['pruneall', '-n'], ['pruneall'],
+    ['switchall', 'no-existe'], ['statusall'], ['devkit', 'list']];
   const [npm, py] = IMPLS.map((impl) => {
     const s = scenario(t);
     return steps.map(([tool, ...args]) => {

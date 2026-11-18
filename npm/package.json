@@ -9,7 +9,8 @@
     "pruneall": "dist/pruneall.js",
     "pullall": "dist/pullall.js",
     "pushall": "dist/pushall.js",
-    "statusall": "dist/statusall.js"
+    "statusall": "dist/statusall.js",
+    "switchall": "dist/switchall.js"
   },
   "files": [
     "dist/"

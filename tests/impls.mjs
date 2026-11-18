@@ -11,6 +11,7 @@ const PY_MODULES = {
   pullall: 'devkit.pullall',
   pushall: 'devkit.pushall',
   pruneall: 'devkit.pruneall',
+  switchall: 'devkit.switchall',
 };
 
 const exec = (cmd, args, env = {}) => {
