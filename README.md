@@ -7,11 +7,11 @@ publicadas en **npm** (TypeScript) y en **PyPI** (Python). Sin dependencias.
 
 | Con | Comando | Requisitos |
 |---|---|---|
-| npm | `npm install -g @<usuario>/devkit` | Node ≥ 20, git |
-| uv | `uv tool install <usuario>-devkit` | git (uv descarga Python si hace falta) |
-| pipx | `pipx install <usuario>-devkit` | Python ≥ 3.9, git |
+| npm | `npm install -g @pmfrancisco/devkit` | Node ≥ 20, git |
+| uv | `uv tool install pmfrancisco-devkit` | git (uv descarga Python si hace falta) |
+| pipx | `pipx install pmfrancisco-devkit` | Python ≥ 3.9, git |
 
-Probar sin instalar: `npx -p @<usuario>/devkit pullall` o `uvx --from <usuario>-devkit pullall`.
+Probar sin instalar: `npx -p @pmfrancisco/devkit pullall` o `uvx --from pmfrancisco-devkit pullall`.
 
 Actualizar: `devkit update` (usa npm, uv, pipx o pip según cómo se instaló).
 
@@ -102,8 +102,8 @@ git push --follow-tags       # la CI pasa los tests y publica en npm y PyPI
 Configuración inicial (una sola vez), con *trusted publishing*, sin tokens:
 
 - **PyPI**: en pypi.org → *Publishing* → *Add a pending publisher*: repo
-  `<usuario>/devkit`, workflow `release.yml`, environment `pypi`.
+  `PMFrancisco/devkit`, workflow `release.yml`, environment `pypi`.
   Crea también el environment `pypi` en GitHub (*Settings → Environments*).
 - **npm**: la primera versión se publica a mano (`cd npm && npm publish`).
   Después, en npmjs.com → paquete → *Settings* → *Trusted publishing*:
-  repo `<usuario>/devkit`, workflow `release.yml`.
+  repo `PMFrancisco/devkit`, workflow `release.yml`.

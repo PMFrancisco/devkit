@@ -4,10 +4,10 @@ Mis herramientas de línea de comandos. Funcionan en Linux, macOS y Windows.
 Solo necesitan Node ≥ 20 y git. Sin dependencias.
 
 ```bash
-npm install -g @<usuario>/devkit
+npm install -g @pmfrancisco/devkit
 ```
 
-Probar sin instalar: `npx -p @<usuario>/devkit pullall`
+Probar sin instalar: `npx -p @pmfrancisco/devkit pullall`
 
 | Comando | Qué hace |
 |---|---|
@@ -39,5 +39,5 @@ $ pruneall            # limpia las ramas de PRs ya mergeados
 $ cleanall -n         # ¿cuánto disco ocupan las dependencias?
 ```
 
-También disponible en PyPI: `uv tool install <usuario>-devkit`.
-Código y documentación: https://github.com/<usuario>/devkit
+También disponible en PyPI: `uv tool install pmfrancisco-devkit`.
+Código y documentación: https://github.com/PMFrancisco/devkit

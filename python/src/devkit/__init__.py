@@ -2,7 +2,7 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
-DIST_NAME = "<usuario>-devkit"
+DIST_NAME = "pmfrancisco-devkit"
 
 try:
     __version__ = version(DIST_NAME)

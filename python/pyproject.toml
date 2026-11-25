@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "<usuario>-devkit"
+name = "pmfrancisco-devkit"
 version = "0.3.0"
 description = "Mis herramientas de línea de comandos (Linux, macOS y Windows)"
 readme = "README.md"
@@ -17,7 +17,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/<usuario>/devkit"
+Repository = "https://github.com/PMFrancisco/devkit"
 
 # Mantener en sincronía con "bin" de npm/package.json
 [project.scripts]

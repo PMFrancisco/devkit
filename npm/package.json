@@ -1,5 +1,5 @@
 {
-  "name": "@<usuario>/devkit",
+  "name": "@pmfrancisco/devkit",
   "version": "0.3.0",
   "description": "Mis herramientas de línea de comandos (Linux, macOS y Windows)",
   "license": "MIT",
@@ -30,7 +30,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/<usuario>/devkit.git",
+    "url": "git+https://github.com/PMFrancisco/devkit.git",
     "directory": "npm"
   },
   "devDependencies": {

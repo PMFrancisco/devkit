@@ -4,10 +4,10 @@ Mis herramientas de línea de comandos. Funcionan en Linux, macOS y Windows.
 Solo necesitan Python ≥ 3.9 y git. Sin dependencias.
 
 ```bash
-uv tool install <usuario>-devkit    # o: pipx install <usuario>-devkit
+uv tool install pmfrancisco-devkit    # o: pipx install pmfrancisco-devkit
 ```
 
-Probar sin instalar: `uvx --from <usuario>-devkit pullall`
+Probar sin instalar: `uvx --from pmfrancisco-devkit pullall`
 
 | Comando | Qué hace |
 |---|---|
@@ -39,5 +39,5 @@ $ pruneall            # limpia las ramas de PRs ya mergeados
 $ cleanall -n         # ¿cuánto disco ocupan las dependencias?
 ```
 
-También disponible en npm: `npm install -g @<usuario>/devkit`.
-Código y documentación: https://github.com/<usuario>/devkit
+También disponible en npm: `npm install -g @pmfrancisco/devkit`.
+Código y documentación: https://github.com/PMFrancisco/devkit
