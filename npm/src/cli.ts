@@ -20,7 +20,7 @@ export const c = { green: paint(32), red: paint(31), yellow: paint(33), dim: pai
 export interface RunResult { code: number; stdout: string; stderr: string }
 
 /** Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción. */
-export function git(args: string[], cwd?: string): Promise<RunResult> {
+export function git(args: string[], cwd?: string, input?: string): Promise<RunResult> {
   return new Promise((resolve) => {
     // GIT_TERMINAL_PROMPT=0: si faltan credenciales, falla en vez de quedarse esperando
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
@@ -28,6 +28,8 @@ export function git(args: string[], cwd?: string): Promise<RunResult> {
     let stdout = '', stderr = '';
     p.stdout.on('data', (d) => (stdout += d));
     p.stderr.on('data', (d) => (stderr += d));
+    p.stdin.on('error', () => {}); // git puede cerrar stdin antes de leerlo todo
+    p.stdin.end(input ?? '');
     p.on('error', (e) => resolve({ code: -1, stdout, stderr: e.message }));
     p.on('close', (code) => resolve({ code: code ?? -1, stdout: stdout.trim(), stderr: stderr.trim() }));
   });
@@ -36,6 +38,16 @@ export function git(args: string[], cwd?: string): Promise<RunResult> {
 /** Ejecuta npm mostrando su salida. En Windows npm es npm.cmd y necesita shell. */
 export function npm(args: string[], opts: SpawnSyncOptions = {}): number {
   return spawnSync('npm', args, { stdio: 'inherit', shell: isWin, ...opts }).status ?? 1;
+}
+
+/** 1536 → "1.5 KB". Trunca (no redondea) para dar lo mismo que la versión de Python. */
+export function formatSize(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let k = 0, div = 1024;
+  while (k < units.length - 1 && n >= div * 1024) { div *= 1024; k++; }
+  const tenths = Math.floor((n * 10) / div);
+  return tenths < 100 ? `${Math.floor(tenths / 10)}.${tenths % 10} ${units[k]}` : `${Math.floor(n / div)} ${units[k]}`;
 }
 
 /** Comprueba que git está instalado; si no, avisa y sale. */

@@ -155,6 +155,7 @@ class Report:
     lines: list[str] = field(default_factory=list)
     note: str = ""
     failed: bool = False
+    bytes: int = 0  # espacio liberado (cleanall)
 
     def line(self, symbol: str, name: str, why: str = "") -> None:
         self.lines.append(f"  {symbol} {name}" + (f" {dim(f'({why})')}" if why else ""))
@@ -173,7 +174,9 @@ class Report:
         self.line(red(ERR), name, why)
 
 
-def for_each_repo(o: Opts, fn: Callable[[str, Report], None]) -> None:
+def for_each_repo(
+    o: Opts, fn: Callable[[str, Report], None], after: Optional[Callable[[list], None]] = None
+) -> None:
     """Ejecuta fn en cada repo (en paralelo) e imprime los informes en orden.
     Sale con código 1 si algún repo informó un error."""
     require_git()
@@ -193,6 +196,7 @@ def for_each_repo(o: Opts, fn: Callable[[str, Report], None]) -> None:
         return r
 
     failed = False
+    reports = []
     # map() devuelve los resultados en orden, según van terminando
     with ThreadPoolExecutor(max_workers=o.jobs) as ex:
         for d, r in zip(repos, ex.map(run, repos)):
@@ -202,5 +206,8 @@ def for_each_repo(o: Opts, fn: Callable[[str, Report], None]) -> None:
                 print("\n".join(r.lines))
             sys.stdout.flush()
             failed = failed or r.failed
+            reports.append(r)
+    if after:
+        after(reports)
     if failed:
         sys.exit(1)

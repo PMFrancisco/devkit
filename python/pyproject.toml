@@ -27,6 +27,7 @@ statusall = "devkit.statusall:main"
 pushall = "devkit.pushall:main"
 pruneall = "devkit.pruneall:main"
 switchall = "devkit.switchall:main"
+cleanall = "devkit.cleanall:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/devkit"]

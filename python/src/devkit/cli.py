@@ -43,18 +43,31 @@ class RunResult:
     stderr: str
 
 
-def git(args: list[str], cwd: str | None = None) -> RunResult:
+def git(args: list[str], cwd: str | None = None, input: str | None = None) -> RunResult:
     """Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción."""
     # GIT_TERMINAL_PROMPT=0: si faltan credenciales, falla en vez de quedarse esperando
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
         p = subprocess.run(
-            ["git", *args], cwd=cwd, env=env, capture_output=True, text=True,
+            ["git", *args], cwd=cwd, env=env, capture_output=True, text=True, input=input or "",
             encoding="utf-8", errors="replace",
         )
     except OSError as e:
         return RunResult(-1, "", str(e))
     return RunResult(p.returncode, p.stdout.strip(), p.stderr.strip())
+
+
+def format_size(n: int) -> str:
+    """1536 → "1.5 KB". Trunca (no redondea) para dar lo mismo que la versión de npm."""
+    if n < 1024:
+        return f"{n} B"
+    units = ["KB", "MB", "GB", "TB"]
+    k, div = 0, 1024
+    while k < len(units) - 1 and n >= div * 1024:
+        div *= 1024
+        k += 1
+    tenths = n * 10 // div
+    return f"{tenths // 10}.{tenths % 10} {units[k]}" if tenths < 100 else f"{n // div} {units[k]}"
 
 
 def require_git() -> None:

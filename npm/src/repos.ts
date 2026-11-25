@@ -123,6 +123,7 @@ export class Report {
   lines: string[] = [];
   note = '';
   failed = false;
+  bytes = 0; // espacio liberado (cleanall)
   line(symbol: string, name: string, why = '') {
     this.lines.push(`  ${symbol} ${name}${why ? ' ' + c.dim(`(${why})`) : ''}`);
   }
@@ -136,13 +137,16 @@ export class Report {
  * Ejecuta fn en cada repo (en paralelo) e imprime los informes en orden.
  * Código de salida 1 si algún repo informó un error.
  */
-export async function forEachRepo(o: Opts, fn: (dir: string, r: Report) => Promise<void>): Promise<void> {
+export async function forEachRepo(
+  o: Opts, fn: (dir: string, r: Report) => Promise<void>, after?: (reports: Report[]) => void,
+): Promise<void> {
   await requireGit();
   const repos = findRepos(o.root);
   if (!repos.length) { console.log(`${sym.info} No hay repos git en ${o.root}`); return; }
   if (o.dryRun) console.log(`${sym.info} Simulación (--dry-run): no se cambia nada`);
 
   let failed = false;
+  const reports: Report[] = [];
   const run = async (dir: string) => {
     const r = new Report();
     try { await fn(dir, r); } catch (e) { r.err('error inesperado', String(e)); }
@@ -153,7 +157,9 @@ export async function forEachRepo(o: Opts, fn: (dir: string, r: Report) => Promi
     console.log(`\n${c.bold(`=== ${name} ===`)}${r.note ? ' ' + c.dim(r.note) : ''}`);
     if (r.lines.length) console.log(r.lines.join('\n'));
     failed ||= r.failed;
+    reports.push(r);
   });
+  after?.(reports);
   // exitCode (no exit()) para no cortar la salida pendiente en tuberías
   process.exitCode = failed ? 1 : 0;
 }

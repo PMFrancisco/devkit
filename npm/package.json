@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
+    "cleanall": "dist/cleanall.js",
     "devkit": "dist/devkit.js",
     "pruneall": "dist/pruneall.js",
     "pullall": "dist/pullall.js",

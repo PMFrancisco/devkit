@@ -1,13 +1,13 @@
 // Tests de caja negra: los mismos escenarios contra la implementación de npm y la de Python.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IMPLS } from './impls.mjs';
-import { scenario, git, L } from './scenario.mjs';
+import { scenario, depsScenario, git, L } from './scenario.mjs';
 
-const TOOLS = ['statusall', 'pullall', 'pushall', 'pruneall', 'switchall'];
+const TOOLS = ['statusall', 'pullall', 'pushall', 'pruneall', 'switchall', 'cleanall'];
 const ARGS = { switchall: ['main'] }; // argumentos obligatorios antes de [carpeta]
 const SEPARADO = 'se ha separado del remoto: haz rebase o merge a mano';
 
@@ -155,6 +155,40 @@ for (const impl of IMPLS) {
       assert.match(r.stderr, /falta el argumento <rama>/);
     });
 
+    test('cleanall borra solo dependencias y cachés que git ignora', (t) => {
+      const { w, p } = depsScenario(t);
+      const r = run('cleanall', w);
+      assert.equal(r.status, 0, r.stderr);
+      const gone = (rel) => !existsSync(join(p, rel));
+      for (const rel of ['node_modules', 'packages/web/node_modules', '.venv', 'src/__pycache__', 'tests/__pycache__']) {
+        assert.ok(gone(rel), `debería haber borrado ${rel}`);
+      }
+      for (const rel of ['.env', 'dist/out.js', 'venv/pyvenv.cfg', 'target/debug/bin', 'legacy/node_modules/kept.js',
+        'shared/lib.js', 'src/app.py']) {
+        assert.ok(!gone(rel), `no debería haber tocado ${rel}`);
+      }
+      assert.match(r.stdout, L('ok', 'node_modules', '3.9 KB'));
+      assert.match(r.stdout, L('ok', 'packages/web/node_modules', '500 B'));
+      assert.match(r.stdout, L('ok', '.venv', '1.9 KB'));
+      assert.match(r.stdout, L('ok', '__pycache__', '2 carpetas, 200 B'));
+      assert.match(r.stdout, L('skip', 'venv', 'git no la ignora: no se toca'));
+      assert.match(r.stdout, L('skip', 'legacy/node_modules', 'tiene archivos versionados: no se toca'));
+      assert.doesNotMatch(r.stdout, /target|dist|\.env/);
+      assert.match(r.stdout, /Total liberado: 6.5 KB\. Para recuperarlas/);
+    });
+
+    test('cleanall --build incluye dist/ y --dry-run no borra nada', (t) => {
+      const { w, p } = depsScenario(t);
+      const r = run('cleanall', w, '--build', '-n');
+      assert.match(r.stdout, L('todo', 'dist', 'se borraría, 700 B'));
+      assert.match(r.stdout, L('todo', 'node_modules', 'se borraría, 3.9 KB'));
+      assert.match(r.stdout, /Total: 7.2 KB \(se liberaría\)/);
+      assert.ok(existsSync(join(p, 'node_modules/pkg/index.js')) && existsSync(join(p, 'dist/out.js')));
+      run('cleanall', w, '--build');
+      assert.ok(!existsSync(join(p, 'dist')));
+      assert.match(run('cleanall', w).stdout, /Nada que limpiar/);
+    });
+
     for (const tool of TOOLS) {
       test(`${tool}: -h, opciones inválidas, carpeta inexistente y carpeta sin repos`, (t) => {
         const pre = ARGS[tool] ?? [];
@@ -179,6 +213,17 @@ for (const impl of IMPLS) {
     });
   });
 }
+
+test('cleanall: las dos implementaciones dan exactamente la misma salida', { skip: IMPLS.find((i) => i.skip)?.skip }, (t) => {
+  const [npm, py] = IMPLS.map((impl) => {
+    const { w } = depsScenario(t);
+    return [['-n'], [], ['--build']].map((args) => {
+      const r = impl.run('cleanall', [w, ...args]);
+      return `$ cleanall ${args.join(' ')} → ${r.status}\n${r.stdout}${r.stderr}`;
+    }).join('\n');
+  });
+  assert.equal(py, npm);
+});
 
 test('las dos implementaciones dan exactamente la misma salida', { skip: IMPLS.find((i) => i.skip)?.skip }, (t) => {
   const steps = [['statusall'], ['statusall', '--fetch'], ['switchall', 'dev', '-n'], ['switchall', 'dev'],
