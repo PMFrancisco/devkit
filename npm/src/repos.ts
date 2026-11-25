@@ -1,5 +1,5 @@
-// Lógica común de las herramientas *all: argumentos, búsqueda de repos,
-// estado de las ramas y formato de salida. Espejo de python/src/devkit/repos.py.
+// Shared logic for the *all tools: arguments, repo discovery, branch
+// state and output format. Mirror of python/src/devkit/repos.py.
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve, relative } from 'node:path';
 import { git, sym, c, fail, helpIf, pool, requireGit } from './cli.js';
@@ -9,15 +9,15 @@ export interface Opts {
   jobs: number;
   dryRun: boolean;
   fetch: boolean;
-  flags: Set<string>; // flags extra de la herramienta (p. ej. --default)
-  args: string[];     // argumentos que van delante de la carpeta (p. ej. <rama>)
+  flags: Set<string>; // tool-specific flags (e.g. --default)
+  args: string[];     // arguments before the folder (e.g. <branch>)
 }
 
 export interface Allow {
   dryRun?: boolean;
   fetch?: boolean;
   flags?: string[];
-  /** Nombres de los argumentos obligatorios antes de [carpeta]; puede depender de los flags. */
+  /** Names of the required arguments before [folder]; may depend on the flags. */
   args?: (o: Opts) => string[];
 }
 
@@ -25,7 +25,7 @@ export const COMMON_HELP = `
   [carpeta]   dónde buscar repos, hasta 2 niveles (por defecto, la actual)
   -j N        repos en paralelo (por defecto 8)`;
 
-/** Parsea los argumentos comunes. Solo acepta --dry-run/--fetch si la herramienta los admite. */
+/** Parses the common arguments. Only accepts --dry-run/--fetch/flags if the tool allows them. */
 export function parseArgs(argv: string[], help: string, allow: Allow = {}): Opts {
   helpIf(argv, help);
   const o: Opts = { root: '.', jobs: 8, dryRun: false, fetch: false, flags: new Set(), args: [] };
@@ -59,9 +59,9 @@ const subdirs = (dir: string): string[] => {
       .sort();
   } catch { return []; }
 };
-const isRepo = (d: string) => existsSync(join(d, '.git')); // dir o archivo (worktrees)
+const isRepo = (d: string) => existsSync(join(d, '.git')); // dir or file (worktrees)
 
-/** Repos en root: primero los de nivel 1, luego los de nivel 2. */
+/** Repos under root: level-1 repos first, then level-2 ones. */
 export function findRepos(root: string): string[] {
   const lvl1 = subdirs(root);
   return [...lvl1.filter(isRepo), ...lvl1.flatMap(subdirs).filter(isRepo)];
@@ -70,14 +70,14 @@ export function findRepos(root: string): string[] {
 export interface Branch {
   ref: string;        // refs/heads/dev
   name: string;       // dev
-  upstream: string;   // refs/remotes/origin/dev ('' si no tiene)
+  upstream: string;   // refs/remotes/origin/dev ('' if none)
   remote: string;     // origin
-  remoteRef: string;  // refs/heads/dev (la rama en el remoto)
+  remoteRef: string;  // refs/heads/dev (the branch on the remote)
   current: boolean;
-  gone: boolean;      // tiene upstream configurado pero ya no existe
-  safe: boolean;      // (si gone) todos sus commits siguen en algún remoto: se puede borrar
-  ahead: number;      // commits locales que no están en el upstream
-  behind: number;     // commits del upstream que no están en local
+  gone: boolean;      // has an upstream configured, but it no longer exists
+  safe: boolean;      // (if gone) all its commits are still on some remote: safe to delete
+  ahead: number;      // local commits not in the upstream
+  behind: number;     // upstream commits not in the local branch
 }
 
 export async function branches(dir: string): Promise<Branch[]> {
@@ -106,24 +106,24 @@ export async function branches(dir: string): Promise<Branch[]> {
   return result;
 }
 
-/** fetch de todos los remotos. Devuelve el error, o null si fue bien. */
+/** Fetches all remotes. Returns the error, or null on success. */
 export async function fetchAll(dir: string): Promise<string | null> {
   const r = await git(['fetch', '--all', '--prune', '--quiet'], dir);
   return r.code === 0 ? null : (r.stderr.split('\n')[0] ?? 'error desconocido');
 }
 
-/** Explicación común para una rama cuyo remoto ya no existe. */
+/** Shared explanation for a branch whose remote is gone. */
 export const goneWhy = (b: Branch) =>
   b.safe ? 'la rama remota ya no existe: pruneall' : 'la rama remota ya no existe y tiene commits que solo están en local';
 
 export const commits = (n: number) => (n === 1 ? '1 commit' : `${n} commits`);
 
-/** Lo que una herramienta informa de un repo. */
+/** What a tool reports about one repo. */
 export class Report {
   lines: string[] = [];
   note = '';
   failed = false;
-  bytes = 0; // espacio liberado (cleanall)
+  bytes = 0; // space freed (cleanall)
   line(symbol: string, name: string, why = '') {
     this.lines.push(`  ${symbol} ${name}${why ? ' ' + c.dim(`(${why})`) : ''}`);
   }
@@ -134,8 +134,8 @@ export class Report {
 }
 
 /**
- * Ejecuta fn en cada repo (en paralelo) e imprime los informes en orden.
- * Código de salida 1 si algún repo informó un error.
+ * Runs fn on every repo (in parallel) and prints the reports in order.
+ * Exit code 1 if any repo reported an error.
  */
 export async function forEachRepo(
   o: Opts, fn: (dir: string, r: Report) => Promise<void>, after?: (reports: Report[]) => void,
@@ -160,6 +160,6 @@ export async function forEachRepo(
     reports.push(r);
   });
   after?.(reports);
-  // exitCode (no exit()) para no cortar la salida pendiente en tuberías
+  // exitCode (not exit()) so pending output to pipes is not cut off
   process.exitCode = failed ? 1 : 0;
 }

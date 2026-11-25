@@ -1,7 +1,7 @@
 {
   "name": "@pmfrancisco/devkit",
   "version": "0.3.0",
-  "description": "Mis herramientas de línea de comandos (Linux, macOS y Windows)",
+  "description": "Cross-platform CLI tools to keep many git repos in sync at once: status, pull, push, prune, switch and clean",
   "license": "MIT",
   "type": "module",
   "bin": {

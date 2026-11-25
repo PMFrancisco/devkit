@@ -1,4 +1,4 @@
-"""cleanall: borra dependencias y cachés (node_modules, .venv…) que git ignora"""
+"""cleanall: deletes git-ignored dependencies and caches (node_modules, .venv…)"""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ toca otros archivos ignorados como .env. Nunca sigue enlaces simbólicos.
   -n, --dry-run  muestra qué borraría y cuánto ocupa, sin borrar nada
 """
 
-GROUPED = {"__pycache__"}  # suelen ser muchas: una sola línea
+GROUPED = {"__pycache__"}  # usually many of them: report as one line
 
 
 def _is_venv(d: str) -> bool:
@@ -40,7 +40,7 @@ def _always(_: str) -> bool:
 
 
 def rules(build: bool) -> dict:
-    """Carpetas regenerables. La condición evita falsos positivos (p. ej. un "target" que no es de Rust)."""
+    """Regenerable folders. The condition avoids false positives (e.g. a "target" folder that is not Rust's)."""
     r = {
         "node_modules": _always,
         ".venv": _is_venv,
@@ -58,7 +58,7 @@ def rules(build: bool) -> dict:
 
 
 def _is_link(e: os.DirEntry) -> bool:
-    """Enlace simbólico o, en Windows, cualquier reparse point (las junctions de pnpm, por ejemplo)."""
+    """Symlink or, on Windows, any reparse point (pnpm junctions, for example)."""
     if e.is_symlink():
         return True
     if IS_WIN:
@@ -83,7 +83,7 @@ def _is_dir(e: os.DirEntry) -> bool:
 
 
 def find(root: str, rule: dict) -> list[str]:
-    """Carpetas candidatas dentro del repo. No entra en .git, en repos anidados ni en enlaces."""
+    """Candidate folders inside the repo. Never descends into .git, nested repos or links."""
     out: list[str] = []
 
     def walk(d: str) -> None:
@@ -100,7 +100,7 @@ def find(root: str, rule: dict) -> list[str]:
 
 
 def size_of(d: str) -> int:
-    """Suma de los archivos normales, sin seguir enlaces."""
+    """Total size of regular files, without following links."""
     total = 0
     for e in _list(d):
         if _is_dir(e):
@@ -114,14 +114,14 @@ def size_of(d: str) -> int:
 
 
 def remove_tree(path: str) -> None:
-    """Como shutil.rmtree, pero sin seguir nunca enlaces ni junctions (las quita, no su destino)
-    y quitando el atributo de solo lectura en Windows."""
+    """Like shutil.rmtree, but never follows links or junctions (removes the link, not its target)
+    and clears the read-only attribute on Windows."""
     if IS_WIN and not path.startswith("\\\\?\\"):
-        path = "\\\\?\\" + os.path.abspath(path)  # rutas largas (node_modules)
+        path = "\\\\?\\" + os.path.abspath(path)  # long paths (node_modules)
     for e in _list(path):
         if _is_link(e):
             try:
-                os.rmdir(e.path)  # junction o enlace a carpeta en Windows
+                os.rmdir(e.path)  # junction or directory symlink on Windows
             except OSError:
                 os.unlink(e.path)
         elif e.is_dir(follow_symlinks=False):
@@ -148,12 +148,12 @@ def main(argv: list[str] | None = None) -> None:
         def rel(p: str) -> str:
             return os.path.relpath(p, cwd).replace(os.sep, "/")
 
-        # Rutas por stdin (-z): sin problemas de comillas, acentos ni longitud de línea en Windows
+        # Paths via stdin (-z): no issues with quoting, non-ASCII names or Windows command-line length
         res = git(["check-ignore", "--stdin", "-z"], cwd, "".join(rel(p) + "\0" for p in found))
         ignored = {x for x in res.stdout.split("\0") if x}
 
-        groups: dict = {}  # base → [carpetas, bytes, primera ruta]
-        done: list = []  # (nombre, bytes, carpetas)
+        groups: dict = {}  # base name → [folders, bytes, first path]
+        done: list = []  # (name, bytes, folders)
         for p in found:
             name = rel(p)
             if git(["ls-files", "-z", "--", name], cwd).stdout:

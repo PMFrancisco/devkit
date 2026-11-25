@@ -1,11 +1,11 @@
-// Escenario de prueba con todos los casos que manejan las herramientas.
+// Test scenario covering every case the tools handle.
 //
-//   origin.git            remoto compartido
-//   a/          (nivel 1) main y dev por detrás · subir con 1 commit por subir
-//                         borrada: remoto borrado, commits en el remoto → se puede borrar
-//                         sola: remoto borrado, 1 commit solo local → NO se puede borrar
-//                         local: sin upstream
-//   grupo/b/    (nivel 2) main separado del remoto · 1 cambio sin commitear · 1 stash
+//   origin.git            shared remote
+//   a/          (level 1) main and dev behind · subir with 1 commit to push
+//                         borrada: remote deleted, commits on the remote → safe to delete
+//                         sola: remote deleted, 1 local-only commit → NOT safe to delete
+//                         local: no upstream
+//   grupo/b/    (level 2) main diverged from the remote · 1 uncommitted change · 1 stash
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,7 +35,7 @@ export function scenario(t) {
   git(a, 'checkout', '-q', 'main');
 
   git(w, 'clone', '-q', 'origin.git', join('grupo', 'b'));
-  commit(b, 'local'); // main de b se separará del remoto
+  commit(b, 'local'); // b's main will diverge from the remote
   writeFileSync(join(b, 'temp.txt'), 'x'); git(b, 'stash', 'push', '-q', '-u');
   writeFileSync(join(b, 'nuevo.txt'), 'x');
 
@@ -45,18 +45,18 @@ export function scenario(t) {
   return { w, origin, a, b, head: git(autor, 'rev-parse', 'HEAD') };
 }
 
-// Regex de una línea de salida, aceptando los símbolos Unicode y su versión ASCII.
+// Regex for one output line, accepting both the Unicode symbols and their ASCII fallback.
 const SYM = { ok: '✔|OK', err: '✘|X', skip: '-', up: '↑|\\^', down: '↓|v', both: '↕|<>', todo: '→|>', none: '·|\\.' };
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const L = (sym, name, why) =>
   new RegExp(`^  (?:${SYM[sym]}) ${esc(name)}${why === undefined ? '$' : ` \\(${esc(why)}\\)$`}`, 'm');
 
 /**
- * Repo con dependencias y cachés para cleanall.
- *   se borran:   node_modules/, packages/web/node_modules/, .venv/, src/__pycache__/, tests/__pycache__/
- *   con --build: dist/
- *   nunca:       .env (ignorado, pero no es dependencia) · venv/ (git no lo ignora) · target/ (no hay Cargo.toml)
- *                legacy/node_modules/ (tiene archivos versionados) · shared/ (destino de un enlace en node_modules)
+ * Repo with dependencies and caches for cleanall.
+ *   deleted:      node_modules/, packages/web/node_modules/, .venv/, src/__pycache__/, tests/__pycache__/
+ *   with --build: dist/
+ *   never:        .env (ignored, but not a dependency) · venv/ (not ignored by git) · target/ (no Cargo.toml)
+ *                 legacy/node_modules/ (has tracked files) · shared/ (target of a link inside node_modules)
  */
 export function depsScenario(t) {
   const w = mkdtempSync(join(tmpdir(), 'devkit-deps-'));
@@ -87,7 +87,7 @@ export function depsScenario(t) {
   file('.env', 5);
   file('venv/pyvenv.cfg', 20);
   file('target/debug/bin', 50);
-  // Enlace a código fuera de node_modules (como hacen pnpm y los workspaces): nunca se sigue
+  // Link to code outside node_modules (as pnpm and workspaces create): must never be followed
   symlinkSync(join(p, 'shared'), join(p, 'node_modules', 'shared-link'), 'junction');
   return { w, p };
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pruneall: borra las ramas cuyo remoto ya no existe, si es seguro
+// pruneall: deletes branches whose remote is gone, when it is safe
 import { git } from './cli.js';
 import { parseArgs, forEachRepo, branches, fetchAll, COMMON_HELP } from './repos.js';
 

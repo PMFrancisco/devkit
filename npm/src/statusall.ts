@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// statusall: estado de todos los repos: cambios y ramas por subir o bajar
+// statusall: status of every repo: changes and branches to push or pull
 import { git, sym, c } from './cli.js';
 import { parseArgs, forEachRepo, branches, fetchAll, commits, goneWhy, COMMON_HELP } from './repos.js';
 

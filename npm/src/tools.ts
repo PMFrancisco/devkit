@@ -1,5 +1,5 @@
-// Registro de herramientas: nombre → descripción (lo usa `devkit list`).
-// Mantener en sincronía con python/src/devkit/tools.py (lo comprueban los tests).
+// Tool registry: name → description (used by `devkit list`).
+// Keep in sync with python/src/devkit/tools.py (checked by the tests).
 export const TOOLS: Record<string, string> = {
   devkit: 'gestiona esta colección de herramientas',
   statusall: 'estado de todos los repos: cambios y ramas por subir o bajar',

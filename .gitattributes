@@ -1,2 +1,2 @@
-# Saltos de línea LF siempre (un shebang con CRLF rompe los scripts en Linux/macOS)
+# Always LF line endings (a shebang with CRLF breaks the scripts on Linux/macOS)
 * text=auto eol=lf

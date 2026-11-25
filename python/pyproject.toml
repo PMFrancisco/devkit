@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "pmfrancisco-devkit"
 version = "0.3.0"
-description = "Mis herramientas de línea de comandos (Linux, macOS y Windows)"
+description = "Cross-platform CLI tools to keep many git repos in sync at once: status, pull, push, prune, switch and clean"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
@@ -19,7 +19,7 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/PMFrancisco/devkit"
 
-# Mantener en sincronía con "bin" de npm/package.json
+# Keep in sync with "bin" in npm/package.json
 [project.scripts]
 devkit = "devkit.manager:main"
 pullall = "devkit.pullall:main"

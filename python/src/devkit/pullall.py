@@ -1,4 +1,4 @@
-"""pullall: fetch + fast-forward de todas las ramas de todos los repos"""
+"""pullall: fetch + fast-forward every branch of every repo"""
 
 from __future__ import annotations
 

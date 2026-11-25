@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_call: # lo reutiliza release.yml
+  workflow_call: # reused by release.yml
 
 jobs:
   test:
@@ -14,7 +14,7 @@ jobs:
         node: ['24']
         python: ['3.13']
         include:
-          # Versiones mínimas soportadas
+          # Minimum supported versions
           - { os: ubuntu-latest, node: '20', python: '3.9' }
     runs-on: ${{ matrix.os }}
     defaults:
@@ -35,7 +35,7 @@ jobs:
         env:
           PYTHON: python
 
-      # Instalación real, como la haría un usuario
+      # Real install, the way a user would do it
       - name: Instalar paquete npm
         run: |
           cd npm && npm pack

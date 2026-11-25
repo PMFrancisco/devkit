@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// cleanall: borra dependencias y cachés (node_modules, .venv…) que git ignora
+// cleanall: deletes git-ignored dependencies and caches (node_modules, .venv…)
 import { existsSync, lstatSync, readdirSync, rmSync, type Dirent } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 import { git, sym, formatSize } from './cli.js';
@@ -26,7 +26,7 @@ ${COMMON_HELP}
 
 const isVenv = (d: string) => existsSync(join(d, 'pyvenv.cfg'));
 const always = () => true;
-/** Carpetas regenerables. La condición evita falsos positivos (p. ej. un "target" que no es de Rust). */
+/** Regenerable folders. The condition avoids false positives (e.g. a "target" folder that is not Rust's). */
 const RULES: Record<string, (dir: string) => boolean> = {
   node_modules: always,
   '.venv': isVenv,
@@ -39,7 +39,7 @@ const RULES: Record<string, (dir: string) => boolean> = {
   target: (d) => existsSync(join(d, '..', 'Cargo.toml')),
   ...(o.flags.has('--build') ? { dist: always, build: always } : {}),
 };
-const GROUPED = new Set(['__pycache__']); // suelen ser muchas: una sola línea
+const GROUPED = new Set(['__pycache__']); // usually many of them: report as one line
 
 const list = (dir: string): Dirent[] => {
   try {
@@ -47,12 +47,12 @@ const list = (dir: string): Dirent[] => {
   } catch { return []; }
 };
 
-/** Carpetas candidatas dentro del repo. No entra en .git, en repos anidados ni en enlaces. */
+/** Candidate folders inside the repo. Never descends into .git, nested repos or links. */
 function find(root: string): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const e of list(dir)) {
-      if (!e.isDirectory() || e.name === '.git') continue; // isDirectory() es false para enlaces y junctions
+      if (!e.isDirectory() || e.name === '.git') continue; // isDirectory() is false for symlinks and junctions
       const p = join(dir, e.name);
       if (Object.hasOwn(RULES, e.name) && RULES[e.name]!(p)) out.push(p);
       else if (!existsSync(join(p, '.git'))) walk(p);
@@ -62,7 +62,7 @@ function find(root: string): string[] {
   return out;
 }
 
-/** Suma de los archivos normales, sin seguir enlaces. */
+/** Total size of regular files, without following links. */
 function sizeOf(dir: string): number {
   let total = 0;
   for (const e of list(dir)) {
@@ -78,12 +78,12 @@ await forEachRepo(o, async (dir, r) => {
   if (!found.length) return;
   const rel = (p: string) => relative(dir, p).split(sep).join('/');
 
-  // Rutas por stdin (-z): sin problemas de comillas, acentos ni longitud de línea en Windows
+  // Paths via stdin (-z): no issues with quoting, non-ASCII names or Windows command-line length
   const res = await git(['check-ignore', '--stdin', '-z'], dir, found.map(rel).join('\0') + '\0');
   const ignored = new Set(res.stdout.split('\0').filter(Boolean));
 
   const groups = new Map<string, { count: number; bytes: number; first: string }>();
-  const done: Array<[string, number, number]> = []; // [nombre, bytes, carpetas]
+  const done: Array<[string, number, number]> = []; // [name, bytes, folders]
   for (const p of found) {
     const name = rel(p);
     if ((await git(['ls-files', '-z', '--', name], dir)).stdout) {

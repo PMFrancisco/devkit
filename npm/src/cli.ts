@@ -1,13 +1,13 @@
-// Utilidades comunes para todas las herramientas (sin dependencias).
+// Shared utilities for all tools (no dependencies).
 import { spawn, spawnSync, type SpawnSyncOptions } from 'node:child_process';
 
 const isWin = process.platform === 'win32';
 
-// Salida limpia con `| head` (la tubería se cierra antes de terminar de escribir)
+// Exit cleanly with `| head` (the pipe closes before we finish writing)
 process.stdout.on('error', (e: NodeJS.ErrnoException) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
 
-// La consola clásica de Windows (cmd/PowerShell fuera de Windows Terminal)
-// no siempre pinta bien ✔/✘: ahí usamos ASCII.
+// The classic Windows console (cmd/PowerShell outside Windows Terminal)
+// does not always render ✔/✘ properly: use ASCII there.
 const unicode = !isWin || Boolean(process.env.WT_SESSION || process.env.TERM_PROGRAM);
 export const sym = unicode
   ? { ok: '✔', err: '✘', skip: '-', info: 'ℹ', up: '↑', down: '↓', both: '↕', todo: '→', none: '·' }
@@ -19,28 +19,28 @@ export const c = { green: paint(32), red: paint(31), yellow: paint(33), dim: pai
 
 export interface RunResult { code: number; stdout: string; stderr: string }
 
-/** Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción. */
+/** Runs git without a shell (same on every OS). Never throws. */
 export function git(args: string[], cwd?: string, input?: string): Promise<RunResult> {
   return new Promise((resolve) => {
-    // GIT_TERMINAL_PROMPT=0: si faltan credenciales, falla en vez de quedarse esperando
+    // GIT_TERMINAL_PROMPT=0: fail instead of hanging when credentials are missing
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
     const p = spawn('git', args, { cwd, env, windowsHide: true });
     let stdout = '', stderr = '';
     p.stdout.on('data', (d) => (stdout += d));
     p.stderr.on('data', (d) => (stderr += d));
-    p.stdin.on('error', () => {}); // git puede cerrar stdin antes de leerlo todo
+    p.stdin.on('error', () => {}); // git may close stdin before reading all of it
     p.stdin.end(input ?? '');
     p.on('error', (e) => resolve({ code: -1, stdout, stderr: e.message }));
     p.on('close', (code) => resolve({ code: code ?? -1, stdout: stdout.trim(), stderr: stderr.trim() }));
   });
 }
 
-/** Ejecuta npm mostrando su salida. En Windows npm es npm.cmd y necesita shell. */
+/** Runs npm, showing its output. On Windows npm is npm.cmd and needs a shell. */
 export function npm(args: string[], opts: SpawnSyncOptions = {}): number {
   return spawnSync('npm', args, { stdio: 'inherit', shell: isWin, ...opts }).status ?? 1;
 }
 
-/** 1536 → "1.5 KB". Trunca (no redondea) para dar lo mismo que la versión de Python. */
+/** 1536 → "1.5 KB". Truncates (does not round) so it matches the Python version exactly. */
 export function formatSize(n: number): string {
   if (n < 1024) return `${n} B`;
   const units = ['KB', 'MB', 'GB', 'TB'];
@@ -50,7 +50,7 @@ export function formatSize(n: number): string {
   return tenths < 100 ? `${Math.floor(tenths / 10)}.${tenths % 10} ${units[k]}` : `${Math.floor(n / div)} ${units[k]}`;
 }
 
-/** Comprueba que git está instalado; si no, avisa y sale. */
+/** Checks that git is installed; otherwise reports it and exits. */
 export async function requireGit(): Promise<void> {
   if ((await git(['--version'])).code !== 0) fail('git no está instalado o no está en el PATH');
 }
@@ -60,7 +60,7 @@ export function fail(msg: string, code = 1): never {
   process.exit(code);
 }
 
-/** Muestra la ayuda y sale si se pasa -h/--help. */
+/** Prints the help text and exits if -h/--help was passed. */
 export function helpIf(argv: string[], text: string): void {
   if (argv.includes('-h') || argv.includes('--help')) {
     console.log(text.trim());
@@ -68,7 +68,7 @@ export function helpIf(argv: string[], text: string): void {
   }
 }
 
-/** Ejecuta tareas async con concurrencia limitada; onResult recibe los resultados en orden. */
+/** Runs async tasks with limited concurrency; onResult receives the results in order. */
 export async function pool<T, R>(
   items: T[], limit: number, fn: (item: T) => Promise<R>, onResult?: (r: R) => void,
 ): Promise<R[]> {

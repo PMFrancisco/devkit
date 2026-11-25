@@ -1,6 +1,6 @@
-"""Registro de herramientas: nombre → descripción (lo usa `devkit list`).
+"""Tool registry: name → description (used by `devkit list`).
 
-Mantener en sincronía con npm/src/tools.ts (lo comprueban los tests).
+Keep in sync with npm/src/tools.ts (checked by the tests).
 """
 
 TOOLS = {

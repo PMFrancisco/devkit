@@ -1,4 +1,4 @@
-"""statusall: estado de todos los repos: cambios y ramas por subir o bajar"""
+"""statusall: status of every repo: changes and branches to push or pull"""
 
 from __future__ import annotations
 

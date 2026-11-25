@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// switchall: cambia todos los repos a una rama (o a la de por defecto)
+// switchall: switches every repo to a branch (or to its default branch)
 import { git } from './cli.js';
 import { parseArgs, forEachRepo, branches, fetchAll, commits, COMMON_HELP } from './repos.js';
 
@@ -19,7 +19,7 @@ ${COMMON_HELP}
 
 const exists = async (dir: string, ref: string) => (await git(['show-ref', '--verify', '--quiet', ref], dir)).code === 0;
 
-/** origin/HEAD si está configurado; si no, main o master. */
+/** origin/HEAD if configured; otherwise main or master. */
 async function defaultBranch(dir: string): Promise<string | null> {
   const head = (await git(['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD'], dir)).stdout;
   if (head) return head.replace(/^origin\//, '');
@@ -57,7 +57,7 @@ await forEachRepo(o, async (dir, r) => {
   const res = await git(local ? ['switch', '--quiet', target] : ['switch', '--quiet', '--track', remotes[0]!], dir);
   if (res.code !== 0) return r.err(target, `no se pudo cambiar: ${res.stderr.split('\n')[0] ?? ''}`);
 
-  // Qué toca después con esta rama, con el mismo criterio que statusall
+  // What to do next with this branch, using the same rules as statusall
   const b = (await branches(dir)).find((x) => x.name === target);
   const next = !b ? ''
     : b.ahead && b.behind ? '; se ha separado del remoto'

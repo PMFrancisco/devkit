@@ -1,5 +1,5 @@
-// npm run new -- <nombre> "<descripción>"
-// Crea la herramienta en TS y Python y la registra en todos los sitios.
+// npm run new -- <name> "<description>"
+// Creates the tool in TS and Python and registers it everywhere it needs to be.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -10,8 +10,8 @@ if (!name || !/^[a-z][a-z0-9-]*$/.test(name)) {
 }
 const p = (f) => fileURLToPath(new URL(`../${f}`, import.meta.url));
 const edit = (f, fn) => writeFileSync(p(f), fn(readFileSync(p(f), 'utf8')));
-const mod = name.replaceAll('-', '_'); // nombre de módulo Python válido
-const key = /^[a-z]\w*$/.test(name) ? name : `'${name}'`; // clave de objeto JS
+const mod = name.replaceAll('-', '_'); // valid Python module name
+const key = /^[a-z]\w*$/.test(name) ? name : `'${name}'`; // JS object key
 const ts = `npm/src/${name}.ts`, py = `python/src/devkit/${mod}.py`;
 if (existsSync(p(ts)) || existsSync(p(py))) { console.error(`✘ ya existe ${name}`); process.exit(1); }
 

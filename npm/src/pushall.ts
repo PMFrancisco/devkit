@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pushall: push de las ramas que van por delante del remoto
+// pushall: pushes branches that are ahead of their remote
 import { git } from './cli.js';
 import { parseArgs, forEachRepo, branches, fetchAll, commits, goneWhy, COMMON_HELP } from './repos.js';
 

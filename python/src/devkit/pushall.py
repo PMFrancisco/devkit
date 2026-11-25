@@ -1,4 +1,4 @@
-"""pushall: push de las ramas que van por delante del remoto"""
+"""pushall: pushes branches that are ahead of their remote"""
 
 from __future__ import annotations
 

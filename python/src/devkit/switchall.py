@@ -1,4 +1,4 @@
-"""switchall: cambia todos los repos a una rama (o a la de por defecto)"""
+"""switchall: switches every repo to a branch (or to its default branch)"""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _exists(cwd: str, ref: str) -> bool:
 
 
 def default_branch(cwd: str) -> str | None:
-    """origin/HEAD si está configurado; si no, main o master."""
+    """origin/HEAD if configured; otherwise main or master."""
     head = git(["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"], cwd).stdout
     if head:
         return head.removeprefix("origin/")
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> None:
         if res.code != 0:
             return r.err(target, f"no se pudo cambiar: {first_line(res.stderr)}")
 
-        # Qué toca después con esta rama, con el mismo criterio que statusall
+        # What to do next with this branch, using the same rules as statusall
         b = next((x for x in branches(cwd) if x.name == target), None)
         if not b:
             after = ""

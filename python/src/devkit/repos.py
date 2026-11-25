@@ -1,5 +1,5 @@
-"""Lógica común de las herramientas *all: argumentos, búsqueda de repos,
-estado de las ramas y formato de salida. Espejo de npm/src/repos.ts."""
+"""Shared logic for the *all tools: arguments, repo discovery, branch
+state and output format. Mirror of npm/src/repos.ts."""
 
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ class Opts:
     jobs: int = 8
     dry_run: bool = False
     fetch: bool = False
-    flags: set = field(default_factory=set)   # flags extra de la herramienta (p. ej. --default)
-    args: list = field(default_factory=list)  # argumentos delante de la carpeta (p. ej. <rama>)
+    flags: set = field(default_factory=set)   # tool-specific flags (e.g. --default)
+    args: list = field(default_factory=list)  # arguments before the folder (e.g. <branch>)
 
 
 def parse_args(
@@ -35,8 +35,8 @@ def parse_args(
     flags: tuple = (),
     args: Optional[Callable[[Opts], list]] = None,
 ) -> Opts:
-    """Parsea los argumentos comunes. Solo acepta --dry-run/--fetch/flags si la herramienta los admite.
-    args: nombres de los argumentos obligatorios antes de [carpeta]; puede depender de los flags."""
+    """Parses the common arguments. Only accepts --dry-run/--fetch/flags if the tool allows them.
+    args: names of the required arguments before [folder]; may depend on the flags."""
     help_if(argv, help)
     o = Opts(root=Path("."))
     positional: list[str] = []
@@ -82,11 +82,11 @@ def _subdirs(d: Path) -> list[Path]:
 
 
 def _is_repo(d: Path) -> bool:
-    return (d / ".git").exists()  # dir o archivo (worktrees)
+    return (d / ".git").exists()  # dir or file (worktrees)
 
 
 def find_repos(root: Path) -> list[Path]:
-    """Repos en root: primero los de nivel 1, luego los de nivel 2."""
+    """Repos under root: level-1 repos first, then level-2 ones."""
     lvl1 = _subdirs(root)
     return [d for d in lvl1 if _is_repo(d)] + [d for p in lvl1 for d in _subdirs(p) if _is_repo(d)]
 
@@ -95,14 +95,14 @@ def find_repos(root: Path) -> list[Path]:
 class Branch:
     ref: str          # refs/heads/dev
     name: str         # dev
-    upstream: str     # refs/remotes/origin/dev ("" si no tiene)
+    upstream: str     # refs/remotes/origin/dev ("" if none)
     remote: str       # origin
-    remote_ref: str   # refs/heads/dev (la rama en el remoto)
+    remote_ref: str   # refs/heads/dev (the branch on the remote)
     current: bool
-    gone: bool = False  # tiene upstream configurado pero ya no existe
-    safe: bool = False  # (si gone) todos sus commits siguen en algún remoto: se puede borrar
-    ahead: int = 0      # commits locales que no están en el upstream
-    behind: int = 0     # commits del upstream que no están en local
+    gone: bool = False  # has an upstream configured, but it no longer exists
+    safe: bool = False  # (if gone) all its commits are still on some remote: safe to delete
+    ahead: int = 0      # local commits not in the upstream
+    behind: int = 0     # upstream commits not in the local branch
 
 
 def branches(cwd: str) -> list[Branch]:
@@ -126,7 +126,7 @@ def branches(cwd: str) -> list[Branch]:
 
 
 def fetch_all(cwd: str) -> str | None:
-    """fetch de todos los remotos. Devuelve el error, o None si fue bien."""
+    """Fetches all remotes. Returns the error, or None on success."""
     r = git(["fetch", "--all", "--prune", "--quiet"], cwd)
     if r.code == 0:
         return None
@@ -134,7 +134,7 @@ def fetch_all(cwd: str) -> str | None:
 
 
 def gone_why(b: Branch) -> str:
-    """Explicación común para una rama cuyo remoto ya no existe."""
+    """Shared explanation for a branch whose remote is gone."""
     if b.safe:
         return "la rama remota ya no existe: pruneall"
     return "la rama remota ya no existe y tiene commits que solo están en local"
@@ -150,12 +150,12 @@ def first_line(s: str) -> str:
 
 @dataclass
 class Report:
-    """Lo que una herramienta informa de un repo."""
+    """What a tool reports about one repo."""
 
     lines: list[str] = field(default_factory=list)
     note: str = ""
     failed: bool = False
-    bytes: int = 0  # espacio liberado (cleanall)
+    bytes: int = 0  # space freed (cleanall)
 
     def line(self, symbol: str, name: str, why: str = "") -> None:
         self.lines.append(f"  {symbol} {name}" + (f" {dim(f'({why})')}" if why else ""))
@@ -177,8 +177,8 @@ class Report:
 def for_each_repo(
     o: Opts, fn: Callable[[str, Report], None], after: Optional[Callable[[list], None]] = None
 ) -> None:
-    """Ejecuta fn en cada repo (en paralelo) e imprime los informes en orden.
-    Sale con código 1 si algún repo informó un error."""
+    """Runs fn on every repo (in parallel) and prints the reports in order.
+    Exits with code 1 if any repo reported an error."""
     require_git()
     repos = find_repos(o.root)
     if not repos:
@@ -191,13 +191,13 @@ def for_each_repo(
         r = Report()
         try:
             fn(str(d), r)
-        except Exception as e:  # noqa: BLE001 - un repo roto no debe parar los demás
+        except Exception as e:  # noqa: BLE001 - one broken repo must not stop the others
             r.err("error inesperado", str(e))
         return r
 
     failed = False
     reports = []
-    # map() devuelve los resultados en orden, según van terminando
+    # map() yields results in order, as they complete
     with ThreadPoolExecutor(max_workers=o.jobs) as ex:
         for d, r in zip(repos, ex.map(run, repos)):
             name = os.path.relpath(d, o.root).replace(os.sep, "/")

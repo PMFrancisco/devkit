@@ -1,6 +1,6 @@
 // npm run release -- <patch|minor|major|x.y.z>
-// Sube la versión en npm y PyPI a la vez, hace commit y crea el tag vX.Y.Z.
-// Al hacer push del tag, la CI publica en los dos registros.
+// Bumps the npm and PyPI versions together, commits and creates the vX.Y.Z tag.
+// Pushing the tag makes CI publish to both registries.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

@@ -1,4 +1,4 @@
-"""devkit: gestiona esta colección de herramientas"""
+"""devkit: manages this collection of tools"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def cmd_list() -> None:
 
 
 def cmd_update() -> None:
-    # Detecta cómo se instaló para actualizar con la misma herramienta
+    # Detect how it was installed, to upgrade with the same tool
     prefix = sys.prefix.replace("\\", "/")
     if "/uv/tools/" in prefix:
         cmd = ["uv", "tool", "upgrade", DIST_NAME]

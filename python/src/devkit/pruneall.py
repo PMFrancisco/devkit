@@ -1,4 +1,4 @@
-"""pruneall: borra las ramas cuyo remoto ya no existe, si es seguro"""
+"""pruneall: deletes branches whose remote is gone, when it is safe"""
 
 from __future__ import annotations
 

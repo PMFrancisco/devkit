@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pullall: fetch + fast-forward de todas las ramas de todos los repos
+// pullall: fetch + fast-forward every branch of every repo
 import { git } from './cli.js';
 import { parseArgs, forEachRepo, branches, fetchAll, commits, goneWhy, COMMON_HELP } from './repos.js';
 

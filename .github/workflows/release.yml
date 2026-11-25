@@ -1,5 +1,5 @@
-# Se ejecuta al hacer push de un tag vX.Y.Z (npm run release -- patch && git push --follow-tags).
-# Publica en npm y PyPI con "trusted publishing" (OIDC): no hace falta guardar tokens.
+# Runs when a vX.Y.Z tag is pushed (npm run release -- patch && git push --follow-tags).
+# Publishes to npm and PyPI with "trusted publishing" (OIDC): no stored tokens needed.
 name: release
 on:
   push:

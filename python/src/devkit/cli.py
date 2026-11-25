@@ -1,4 +1,4 @@
-"""Utilidades comunes para todas las herramientas (solo biblioteca estándar)."""
+"""Shared utilities for all tools (standard library only)."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ from typing import NoReturn
 
 IS_WIN = sys.platform == "win32"
 
-# Forzar UTF-8 en la salida: en Windows la consola puede usar otra codificación
+# Force UTF-8 output: on Windows the console may use another encoding
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     except AttributeError:
         pass
 
-# La consola clásica de Windows no siempre pinta bien ✔/✘: ahí usamos ASCII.
+# The classic Windows console does not always render ✔/✘ properly: use ASCII there.
 _UNICODE = not IS_WIN or bool(os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"))
 if _UNICODE:
     OK, ERR, SKIP, INFO, UP, DOWN, BOTH, TODO, NONE = "✔", "✘", "-", "ℹ", "↑", "↓", "↕", "→", "·"
@@ -26,7 +26,7 @@ else:
 
 _COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 if _COLOR and IS_WIN:
-    os.system("")  # activa las secuencias ANSI en la consola de Windows
+    os.system("")  # enables ANSI escape sequences in the Windows console
 
 
 def _paint(code: int):
@@ -44,8 +44,8 @@ class RunResult:
 
 
 def git(args: list[str], cwd: str | None = None, input: str | None = None) -> RunResult:
-    """Ejecuta git sin shell (igual en todos los SO). Nunca lanza excepción."""
-    # GIT_TERMINAL_PROMPT=0: si faltan credenciales, falla en vez de quedarse esperando
+    """Runs git without a shell (same on every OS). Never raises."""
+    # GIT_TERMINAL_PROMPT=0: fail instead of hanging when credentials are missing
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
         p = subprocess.run(
@@ -58,7 +58,7 @@ def git(args: list[str], cwd: str | None = None, input: str | None = None) -> Ru
 
 
 def format_size(n: int) -> str:
-    """1536 → "1.5 KB". Trunca (no redondea) para dar lo mismo que la versión de npm."""
+    """1536 → "1.5 KB". Truncates (does not round) so it matches the npm version exactly."""
     if n < 1024:
         return f"{n} B"
     units = ["KB", "MB", "GB", "TB"]
@@ -81,14 +81,14 @@ def fail(msg: str, code: int = 1) -> NoReturn:
 
 
 def help_if(argv: list[str], text: str) -> None:
-    """Muestra la ayuda y sale si se pasa -h/--help."""
+    """Prints the help text and exits if -h/--help was passed."""
     if "-h" in argv or "--help" in argv:
         print(text.strip())
         sys.exit(0)
 
 
 def entrypoint(fn):
-    """Decorador para los main(): salida limpia con Ctrl+C o con `| head`."""
+    """Decorator for main(): exit cleanly on Ctrl+C or with `| head`."""
     import functools
 
     @functools.wraps(fn)
@@ -98,7 +98,7 @@ def entrypoint(fn):
         except KeyboardInterrupt:
             sys.exit(130)
         except BrokenPipeError:
-            # Evita un segundo error al vaciar stdout en la salida del intérprete
+            # Avoid a second error when the interpreter flushes stdout on exit
             os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
             sys.exit(0)
 
