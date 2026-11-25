@@ -36,13 +36,13 @@ jobs:
           PYTHON: python
 
       # Real install, the way a user would do it
-      - name: Instalar paquete npm
+      - name: Install npm package
         run: |
           cd npm && npm pack
           npm install -g ./*.tgz
           for t in statusall pullall pushall pruneall switchall cleanall; do $t --help >/dev/null; done && devkit list
           npm uninstall -g "$(node -p "require('./package.json').name")"
-      - name: Instalar paquete PyPI
+      - name: Install PyPI package
         run: |
           cd python && uv build
           uv tool install --python ${{ matrix.python }} dist/*.whl

@@ -21,7 +21,7 @@ const commands: Record<string, () => void | Promise<void>> = {
   async update() {
     if (isClone) {
       const r = await git(['pull', '--ff-only', '--quiet'], REPO);
-      if (r.code !== 0) fail(r.stderr || 'git pull falló');
+      if (r.code !== 0) fail(r.stderr || 'git pull failed');
       // Rebuild and relink (in case there are new commands)
       process.exit(npm(['install', '--silent'], { cwd: PKG_DIR }) || npm(['link', '--silent'], { cwd: PKG_DIR }));
     }
@@ -33,12 +33,12 @@ const [cmd = ''] = process.argv.slice(2);
 if (cmd === '-v' || cmd === '--version') commands.version!();
 else if (commands[cmd]) await commands[cmd]();
 else {
-  console.log(`Uso: devkit <comando>
+  console.log(`Usage: devkit <command>
 
-  list       Lista las herramientas disponibles
-  update     Actualiza devkit a la última versión
-  version    Muestra la versión instalada
+  list       List the available tools
+  update     Update devkit to the latest version
+  version    Show the installed version
 
-Herramientas:`);
+Tools:`);
   commands.list!();
 }

@@ -3,9 +3,9 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const [name, desc = 'describe aquí lo que hace'] = process.argv.slice(2);
+const [name, desc = 'describe what it does here'] = process.argv.slice(2);
 if (!name || !/^[a-z][a-z0-9-]*$/.test(name)) {
-  console.error('Uso: npm run new -- <nombre> "<descripción>"   (minúsculas, números y -)');
+  console.error('Usage: npm run new -- <name> "<description>"   (lowercase letters, digits and -)');
   process.exit(1);
 }
 const p = (f) => fileURLToPath(new URL(`../${f}`, import.meta.url));
@@ -13,7 +13,7 @@ const edit = (f, fn) => writeFileSync(p(f), fn(readFileSync(p(f), 'utf8')));
 const mod = name.replaceAll('-', '_'); // valid Python module name
 const key = /^[a-z]\w*$/.test(name) ? name : `'${name}'`; // JS object key
 const ts = `npm/src/${name}.ts`, py = `python/src/devkit/${mod}.py`;
-if (existsSync(p(ts)) || existsSync(p(py))) { console.error(`✘ ya existe ${name}`); process.exit(1); }
+if (existsSync(p(ts)) || existsSync(p(py))) { console.error(`✘ ${name} already exists`); process.exit(1); }
 
 writeFileSync(p(ts), `#!/usr/bin/env node
 // ${name}: ${desc}
@@ -21,12 +21,12 @@ import { helpIf, sym, c } from './cli.js';
 
 const argv = process.argv.slice(2);
 helpIf(argv, \`
-Uso: ${name} [args]
+Usage: ${name} [args]
 
 ${desc}
 \`);
 
-console.log(\`\${c.green(sym.ok)} Hola desde ${name}\`);
+console.log(\`\${c.green(sym.ok)} Hello from ${name}\`);
 `);
 
 writeFileSync(p(py), `"""${name}: ${desc}"""
@@ -38,7 +38,7 @@ import sys
 from .cli import OK, entrypoint, green, help_if
 
 HELP = """
-Uso: ${name} [args]
+Usage: ${name} [args]
 
 ${desc}
 """
@@ -48,7 +48,7 @@ ${desc}
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     help_if(argv, HELP)
-    print(f"{green(OK)} Hola desde ${name}")
+    print(f"{green(OK)} Hello from ${name}")
 
 
 if __name__ == "__main__":
@@ -65,6 +65,6 @@ edit('npm/src/tools.ts', (s) => s.replace(/\n};/, `\n  ${key}: '${desc}',\n};`))
 edit('python/src/devkit/tools.py', (s) => s.replace(/\n}/, `\n    "${name}": "${desc}",\n}`));
 edit('tests/impls.mjs', (s) => s.replace(/\n};/, `\n  ${key}: 'devkit.${mod}',\n};`));
 
-console.log(`✔ creados ${ts} y ${py}
-  Registrado en package.json, pyproject.toml, tools.ts, tools.py y tests/impls.mjs.
-  Implementa la lógica en los dos, añade tests en tests/ y ejecuta: npm test`);
+console.log(`✔ created ${ts} and ${py}
+  Registered in package.json, pyproject.toml, tools.ts, tools.py and tests/impls.mjs.
+  Implement the logic in both, add tests in tests/ and run: npm test`);

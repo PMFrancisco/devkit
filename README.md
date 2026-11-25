@@ -1,109 +1,109 @@
 # devkit
 
-Mis herramientas de línea de comandos, para **Linux, macOS y Windows**,
-publicadas en **npm** (TypeScript) y en **PyPI** (Python). Sin dependencias.
+Command-line tools for working with many git repos at once, for **Linux, macOS and Windows**,
+published on **npm** (TypeScript) and **PyPI** (Python). No dependencies.
 
-## Instalar
+## Install
 
-| Con | Comando | Requisitos |
+| With | Command | Requirements |
 |---|---|---|
 | npm | `npm install -g @pmfrancisco/devkit` | Node ≥ 20, git |
-| uv | `uv tool install pmfrancisco-devkit` | git (uv descarga Python si hace falta) |
+| uv | `uv tool install pmfrancisco-devkit` | git (uv downloads Python if needed) |
 | pipx | `pipx install pmfrancisco-devkit` | Python ≥ 3.9, git |
 
-Probar sin instalar: `npx -p @pmfrancisco/devkit pullall` o `uvx --from pmfrancisco-devkit pullall`.
+Try without installing: `npx -p @pmfrancisco/devkit pullall` or `uvx --from pmfrancisco-devkit pullall`.
 
-Actualizar: `devkit update` (usa npm, uv, pipx o pip según cómo se instaló).
+Update: `devkit update` (uses npm, uv, pipx or pip, depending on how it was installed).
 
-## Herramientas
+## Tools
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `statusall` | Estado de todos los repos: rama actual, cambios sin commitear, stashes y qué ramas tienen commits por subir o bajar. No cambia nada. `--fetch` para compararlo con el remoto real. |
-| `pullall` | fetch + fast-forward de todas las ramas con upstream. Nunca hace merges. |
-| `pushall` | push de las ramas con commits por subir. Nunca fuerza, no publica ramas nuevas ni recrea ramas borradas. |
-| `pruneall` | Borra las ramas cuyo remoto ya no existe (PR mergeado), solo si todos sus commits siguen en el remoto. Nunca la rama actual. |
-| `switchall <rama>` | Cambia todos los repos a una rama, creando la local si solo existe en el remoto. `--default` para ir a la rama por defecto de cada uno (main, master…). Se salta los repos con cambios sin commitear. |
-| `cleanall` | Borra dependencias y cachés regenerables (`node_modules`, `.venv`, `__pycache__`, `target` de Rust…) para liberar disco. Solo las que git ignora y sin archivos versionados; nunca `.env` ni nada tuyo, y nunca sigue enlaces. `--build` incluye `dist/` y `build/`. |
-| `devkit` | `list`, `update` y `version` de la colección. |
+| `statusall` | Status of every repo: current branch, uncommitted changes, stashes, and which branches have commits to push or pull. Changes nothing. Use `--fetch` to compare against the real remote. |
+| `pullall` | fetch + fast-forward of every branch with an upstream. Never makes merges. |
+| `pushall` | Pushes branches that have commits to push. Never forces, never publishes new branches or recreates deleted ones. |
+| `pruneall` | Deletes branches whose remote is gone (merged PR), only if all their commits are still on the remote. Never the current branch. |
+| `switchall <branch>` | Switches every repo to a branch, creating the local one if it only exists on the remote. `--default` goes to each repo's default branch (main, master…). Skips repos with uncommitted changes. |
+| `cleanall` | Deletes regenerable dependencies and caches (`node_modules`, `.venv`, `__pycache__`, Rust `target`…) to free disk space. Only those git ignores and that have no tracked files; never `.env` or anything of yours, and it never follows links. `--build` also includes `dist/` and `build/`. |
+| `devkit` | `list`, `update` and `version` for the collection. |
 
-Todas buscan repos en `[carpeta]` (por defecto, la actual) hasta 2 niveles,
-procesan 8 repos en paralelo (`-j N`), aceptan `-h` y salen con código 1 si algo
-falló. Las que cambian algo (`pushall`, `pruneall`, `switchall`, `cleanall`) admiten `-n`/`--dry-run`.
+All of them look for repos in `[folder]` (default: the current one) up to 2 levels deep,
+process 8 repos in parallel (`-j N`), accept `-h`, and exit with code 1 if anything
+failed. The ones that change something (`pushall`, `pruneall`, `switchall`, `cleanall`) accept `-n`/`--dry-run`.
 
-Están pensadas para usarse juntas; cada una te dice cuál toca después:
+They are meant to be used together; each one tells you which one comes next:
 
 ```text
 $ statusall --fetch
-=== api === main · 2 cambios sin commitear
-  ↓ main (3 commits por bajar: pullall)
-  ↑ feature-x (1 commit por subir: pushall)
-  - fix-login (la rama remota ya no existe: pruneall)
+=== api === main · 2 uncommitted changes
+  ↓ main (3 commits to pull: pullall)
+  ↑ feature-x (1 commit to push: pushall)
+  - fix-login (remote branch no longer exists: pruneall)
 
-$ switchall --default  # todos a main/master
-$ pullall             # baja lo nuevo
-$ pushall             # sube lo tuyo
-$ pruneall            # limpia las ramas de PRs ya mergeados
-$ cleanall -n         # ¿cuánto disco ocupan las dependencias?
+$ switchall --default   # everything to main/master
+$ pullall               # pull what is new
+$ pushall               # push what is yours
+$ pruneall              # clean up branches of merged PRs
+$ cleanall -n           # how much disk do the dependencies take?
 ```
 
-## Estructura
+## Layout
 
 ```
-npm/                 paquete npm (TypeScript → dist/)
-  src/cli.ts         utilidades: git(), colores, símbolos, ayuda…
-  src/repos.ts       lo común de las *all: argumentos, buscar repos, estado de ramas, salida
-  src/tools.ts       registro nombre → descripción
-  src/<tool>.ts      una herramienta por archivo
-python/              paquete PyPI
-  src/devkit/cli.py      las mismas utilidades
-  src/devkit/repos.py    lo mismo que repos.ts
-  src/devkit/tools.py    el mismo registro
-  src/devkit/<tool>.py   una herramienta por archivo
-tests/               tests de caja negra que se ejecutan contra LAS DOS implementaciones
-  scenario.mjs       repos de prueba con todos los casos (por subir, por bajar, separados…)
-scripts/             new.mjs (crear herramienta) y release.mjs (versionar)
+npm/                 npm package (TypeScript → dist/)
+  src/cli.ts         utilities: git(), colors, symbols, help…
+  src/repos.ts       what the *all tools share: arguments, repo discovery, branch state, output
+  src/tools.ts       registry: name → description
+  src/<tool>.ts      one tool per file
+python/              PyPI package
+  src/devkit/cli.py      the same utilities
+  src/devkit/repos.py    same as repos.ts
+  src/devkit/tools.py    the same registry
+  src/devkit/<tool>.py   one tool per file
+tests/               black-box tests that run against BOTH implementations
+  scenario.mjs       test repos covering every case (ahead, behind, diverged…)
+scripts/             new.mjs (create a tool) and release.mjs (bump versions)
 ```
 
-Cada herramienta existe dos veces, una por ecosistema. Los tests de `tests/`
-ejecutan los mismos escenarios contra las dos y comprueban que dan **exactamente
-la misma salida**, y que ambos paquetes declaran los mismos comandos y versión.
+Every tool exists twice, once per ecosystem. The tests in `tests/` run the same
+scenarios against both and check that they produce **exactly the same output**, and
+that both packages declare the same commands and version.
 
-## Desarrollo
+## Development
 
-Requisitos: Node ≥ 20, Python ≥ 3.9, git.
+Requirements: Node ≥ 20, Python ≥ 3.9, git.
 
 ```bash
-npm ci --prefix npm          # instala TypeScript
-npm test                     # compila y ejecuta todos los tests
-npm run new -- mi-tool "qué hace"   # crea la herramienta en TS y Python y la registra
+npm ci --prefix npm          # installs TypeScript
+npm test                     # builds and runs all the tests
+npm run new -- my-tool "what it does"   # creates the tool in TS and Python and registers it
 ```
 
-Usar tu versión local como si estuviera instalada:
+Use your local version as if it were installed:
 
 ```bash
-cd npm && npm link           # comandos de npm apuntando a tu clon (npm run dev para recompilar al guardar)
-uv tool install -e ./python  # o los de Python, en modo editable
+cd npm && npm link           # npm commands pointing to your clone (npm run dev rebuilds on save)
+uv tool install -e ./python  # or the Python ones, in editable mode
 ```
 
-Reglas para que todo funcione en los 3 sistemas:
+Rules to keep everything working on the 3 systems:
 
-- Solo biblioteca estándar. Nada de bash ni comandos de Unix (`grep`, `sed`, `rm`…).
-- Ejecuta programas con `git()` de `cli.ts`/`cli.py` (sin shell), nunca con strings de comando.
-- Rutas con `path.join` / `pathlib`, nunca concatenando `/`.
+- Standard library only. No bash and no Unix commands (`grep`, `sed`, `rm`…).
+- Run programs with `git()` from `cli.ts`/`cli.py` (no shell), never with command strings.
+- Paths with `path.join` / `pathlib`, never by concatenating `/`.
 
-## Publicar
+## Publishing
 
 ```bash
-npm run release -- patch     # sube la versión en los dos paquetes, commit + tag
-git push --follow-tags       # la CI pasa los tests y publica en npm y PyPI
+npm run release -- patch     # bumps the version in both packages, commit + tag
+git push --follow-tags       # CI runs the tests and publishes to npm and PyPI
 ```
 
-Configuración inicial (una sola vez), con *trusted publishing*, sin tokens:
+One-time setup, using *trusted publishing* (no tokens):
 
-- **PyPI**: en pypi.org → *Publishing* → *Add a pending publisher*: repo
+- **PyPI**: on pypi.org → *Publishing* → *Add a pending publisher*: repo
   `PMFrancisco/devkit`, workflow `release.yml`, environment `pypi`.
-  Crea también el environment `pypi` en GitHub (*Settings → Environments*).
-- **npm**: la primera versión se publica a mano (`cd npm && npm publish`).
-  Después, en npmjs.com → paquete → *Settings* → *Trusted publishing*:
+  Also create the `pypi` environment on GitHub (*Settings → Environments*).
+- **npm**: publish the first version by hand (`cd npm && npm publish`).
+  Then, on npmjs.com → package → *Settings* → *Trusted publishing*:
   repo `PMFrancisco/devkit`, workflow `release.yml`.

@@ -8,14 +8,14 @@ from .cli import BOTH, DOWN, NONE, UP, dim, entrypoint, git, red, yellow
 from .repos import COMMON_HELP, Report, branches, commits, fetch_all, gone_why, for_each_repo, parse_args
 
 HELP = f"""
-Uso: statusall [carpeta] [-j N] [--fetch]
+Usage: statusall [folder] [-j N] [--fetch]
 
-Muestra, para cada repo git, la rama actual, los cambios sin commitear,
-los stashes y qué ramas tienen commits por subir (pushall) o por bajar (pullall).
-No cambia nada.
+Shows, for every git repo, the current branch, uncommitted changes, stashes
+and which branches have commits to push (pushall) or to pull (pullall).
+It changes nothing.
 {COMMON_HELP}
-  --fetch     hace fetch antes, para comparar con el estado real del remoto
-              (sin él, compara con el último fetch)
+  --fetch     fetch first, to compare against the real state of the remote
+              (without it, it compares against the last fetch)
 """
 
 
@@ -27,14 +27,14 @@ def main(argv: list[str] | None = None) -> None:
         if o.fetch:
             e = fetch_all(cwd)
             if e is not None:
-                r.err("falló el fetch", e)
+                r.err("fetch failed", e)
 
         head = git(["symbolic-ref", "-q", "--short", "HEAD"], cwd).stdout
         changes = len([x for x in git(["status", "--porcelain"], cwd).stdout.splitlines() if x])
         stashes = len([x for x in git(["stash", "list"], cwd).stdout.splitlines() if x])
         parts = [
-            head or "HEAD separado",
-            f"{changes} {'cambio' if changes == 1 else 'cambios'} sin commitear" if changes else "limpio",
+            head or "detached HEAD",
+            f"{changes} uncommitted {'change' if changes == 1 else 'changes'}" if changes else "clean",
         ]
         if stashes:
             parts.append(f"{stashes} {'stash' if stashes == 1 else 'stashes'}")
@@ -42,15 +42,15 @@ def main(argv: list[str] | None = None) -> None:
 
         for b in branches(cwd):
             if not b.upstream:
-                r.line(dim(NONE), b.name, "sin upstream")
+                r.line(dim(NONE), b.name, "no upstream")
             elif b.gone:
                 r.skip(b.name, gone_why(b))
             elif b.ahead and b.behind:
-                r.line(red(BOTH), b.name, f"se ha separado: {b.ahead} por subir y {b.behind} por bajar")
+                r.line(red(BOTH), b.name, f"diverged: {b.ahead} to push and {b.behind} to pull")
             elif b.ahead:
-                r.line(yellow(UP), b.name, f"{commits(b.ahead)} por subir: pushall")
+                r.line(yellow(UP), b.name, f"{commits(b.ahead)} to push: pushall")
             elif b.behind:
-                r.line(yellow(DOWN), b.name, f"{commits(b.behind)} por bajar: pullall")
+                r.line(yellow(DOWN), b.name, f"{commits(b.behind)} to pull: pullall")
             else:
                 r.ok(b.name)
 

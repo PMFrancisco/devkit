@@ -9,13 +9,13 @@ from . import DIST_NAME, __version__
 from .cli import bold, entrypoint, fail
 from .tools import TOOLS
 
-USAGE = """Uso: devkit <comando>
+USAGE = """Usage: devkit <command>
 
-  list       Lista las herramientas disponibles
-  update     Actualiza devkit a la última versión
-  version    Muestra la versión instalada
+  list       List the available tools
+  update     Update devkit to the latest version
+  version    Show the installed version
 
-Herramientas:"""
+Tools:"""
 
 
 def cmd_list() -> None:
@@ -35,7 +35,7 @@ def cmd_update() -> None:
     try:
         sys.exit(subprocess.call(cmd))
     except OSError as e:
-        fail(f"no se pudo ejecutar {cmd[0]}: {e}")
+        fail(f"could not run {cmd[0]}: {e}")
 
 
 @entrypoint

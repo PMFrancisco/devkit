@@ -22,8 +22,8 @@ export interface Allow {
 }
 
 export const COMMON_HELP = `
-  [carpeta]   dónde buscar repos, hasta 2 niveles (por defecto, la actual)
-  -j N        repos en paralelo (por defecto 8)`;
+  [folder]    where to look for repos, up to 2 levels deep (default: current folder)
+  -j N        repos processed in parallel (default 8)`;
 
 /** Parses the common arguments. Only accepts --dry-run/--fetch/flags if the tool allows them. */
 export function parseArgs(argv: string[], help: string, allow: Allow = {}): Opts {
@@ -34,20 +34,20 @@ export function parseArgs(argv: string[], help: string, allow: Allow = {}): Opts
     const a = argv[i]!;
     if (a === '-j' || a === '--jobs') {
       const n = Number(argv[++i]);
-      if (!Number.isInteger(n) || n < 1) fail('-j necesita un número entero mayor que 0');
+      if (!Number.isInteger(n) || n < 1) fail('-j needs an integer greater than 0');
       o.jobs = n;
     } else if (allow.dryRun && (a === '-n' || a === '--dry-run')) o.dryRun = true;
     else if (allow.fetch && a === '--fetch') o.fetch = true;
     else if (allow.flags?.includes(a)) o.flags.add(a);
-    else if (a.startsWith('-') && a !== '-') fail(`opción desconocida: ${a} (usa -h para ver la ayuda)`);
+    else if (a.startsWith('-') && a !== '-') fail(`unknown option: ${a} (use -h for help)`);
     else positional.push(a);
   }
   const names = allow.args?.(o) ?? [];
-  if (positional.length < names.length) fail(`falta el argumento <${names[positional.length]}> (usa -h para ver la ayuda)`);
+  if (positional.length < names.length) fail(`missing argument <${names[positional.length]}> (use -h for help)`);
   o.args = positional.splice(0, names.length);
-  if (positional.length > 1) fail(`sobra el argumento: ${positional[1]}`);
+  if (positional.length > 1) fail(`unexpected argument: ${positional[1]}`);
   o.root = resolve(positional[0] ?? '.');
-  if (!existsSync(o.root)) fail(`no existe la carpeta ${o.root}`);
+  if (!existsSync(o.root)) fail(`folder not found: ${o.root}`);
   return o;
 }
 
@@ -114,7 +114,7 @@ export async function fetchAll(dir: string): Promise<string | null> {
 
 /** Shared explanation for a branch whose remote is gone. */
 export const goneWhy = (b: Branch) =>
-  b.safe ? 'la rama remota ya no existe: pruneall' : 'la rama remota ya no existe y tiene commits que solo están en local';
+  b.safe ? 'remote branch no longer exists: pruneall' : 'remote branch no longer exists and it has commits that only exist locally';
 
 export const commits = (n: number) => (n === 1 ? '1 commit' : `${n} commits`);
 
@@ -142,14 +142,14 @@ export async function forEachRepo(
 ): Promise<void> {
   await requireGit();
   const repos = findRepos(o.root);
-  if (!repos.length) { console.log(`${sym.info} No hay repos git en ${o.root}`); return; }
-  if (o.dryRun) console.log(`${sym.info} Simulación (--dry-run): no se cambia nada`);
+  if (!repos.length) { console.log(`${sym.info} No git repos found in ${o.root}`); return; }
+  if (o.dryRun) console.log(`${sym.info} Dry run (--dry-run): nothing is changed`);
 
   let failed = false;
   const reports: Report[] = [];
   const run = async (dir: string) => {
     const r = new Report();
-    try { await fn(dir, r); } catch (e) { r.err('error inesperado', String(e)); }
+    try { await fn(dir, r); } catch (e) { r.err('unexpected error', String(e)); }
     return { dir, r };
   };
   await pool(repos, o.jobs, run, ({ dir, r }) => {

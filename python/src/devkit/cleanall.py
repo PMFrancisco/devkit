@@ -10,22 +10,23 @@ from .cli import INFO, IS_WIN, entrypoint, format_size, git
 from .repos import COMMON_HELP, Report, for_each_repo, parse_args
 
 HELP = f"""
-Uso: cleanall [carpeta] [-j N] [--build] [--dry-run]
+Usage: cleanall [folder] [-j N] [--build] [--dry-run]
 
-Borra, en cada repo git, las carpetas de dependencias y cachés que se pueden
-regenerar, para liberar disco:
+Deletes, in every git repo, the dependency and cache folders that can be
+regenerated, to free up disk space:
 
   node_modules
-  .venv, venv           (solo si son entornos virtuales de Python)
+  .venv, venv           (only if they are Python virtual environments)
   __pycache__, .pytest_cache, .mypy_cache, .ruff_cache, .tox
-  target                (solo si hay un Cargo.toml al lado)
+  target                (only if there is a Cargo.toml next to it)
 
-Solo borra una carpeta si git la ignora y no tiene archivos versionados,
-así que nunca toca código ni archivos que aún no has commiteado. Tampoco
-toca otros archivos ignorados como .env. Nunca sigue enlaces simbólicos.
+A folder is only deleted if git ignores it and it has no tracked files, so it
+never touches code or files you have not committed yet. It does not touch
+other ignored files such as .env either. It never follows symbolic links.
 {COMMON_HELP}
-  --build        incluye también dist/ y build/ (salidas de compilación)
-  -n, --dry-run  muestra qué borraría y cuánto ocupa, sin borrar nada
+  --build        also include dist/ and build/ (build outputs)
+  -n, --dry-run  show what would be deleted and how much space it takes,
+                 without deleting anything
 """
 
 GROUPED = {"__pycache__"}  # usually many of them: report as one line
@@ -157,17 +158,17 @@ def main(argv: list[str] | None = None) -> None:
         for p in found:
             name = rel(p)
             if git(["ls-files", "-z", "--", name], cwd).stdout:
-                r.skip(name, "tiene archivos versionados: no se toca")
+                r.skip(name, "has tracked files: left alone")
                 continue
             if name not in ignored:
-                r.skip(name, "git no la ignora: no se toca")
+                r.skip(name, "not ignored by git: left alone")
                 continue
             size = size_of(p)
             if not o.dry_run:
                 try:
                     remove_tree(p)
                 except OSError as e:
-                    r.err(name, f"no se pudo borrar: {e}")
+                    r.err(name, f"could not delete: {e}")
                     continue
             r.bytes += size
             base = os.path.basename(p)
@@ -181,22 +182,22 @@ def main(argv: list[str] | None = None) -> None:
             done.append((base if count > 1 else first, size, count))
 
         for name, size, count in done:
-            what = (f"{count} carpetas, " if count > 1 else "") + format_size(size)
+            what = (f"{count} folders, " if count > 1 else "") + format_size(size)
             if o.dry_run:
-                r.todo(name, f"se borraría, {what}")
+                r.todo(name, f"would be deleted, {what}")
             else:
                 r.ok(name, what)
 
     def total(reports: list) -> None:
         t = sum(r.bytes for r in reports)
         if not t:
-            print(f"\n{INFO} Nada que limpiar")
+            print(f"\n{INFO} Nothing to clean")
         elif o.dry_run:
-            print(f"\n{INFO} Total: {format_size(t)} (se liberaría)")
+            print(f"\n{INFO} Total: {format_size(t)} (would be freed)")
         else:
             print(
-                f"\n{INFO} Total liberado: {format_size(t)}. Para recuperarlas, "
-                "reinstala en cada proyecto (npm install, uv sync, cargo build…)"
+                f"\n{INFO} Total freed: {format_size(t)}. To get them back, "
+                "reinstall in each project (npm install, uv sync, cargo build…)"
             )
 
     for_each_repo(o, clean, total)

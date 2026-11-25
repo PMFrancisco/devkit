@@ -72,7 +72,7 @@ def format_size(n: int) -> str:
 
 def require_git() -> None:
     if git(["--version"]).code != 0:
-        fail("git no está instalado o no está en el PATH")
+        fail("git is not installed or not in PATH")
 
 
 def fail(msg: str, code: int = 1) -> NoReturn:

@@ -8,10 +8,11 @@ from .cli import entrypoint, git
 from .repos import COMMON_HELP, Report, branches, commits, fetch_all, gone_why, for_each_repo, parse_args
 
 HELP = f"""
-Uso: pullall [carpeta] [-j N]
+Usage: pullall [folder] [-j N]
 
-Hace fetch y fast-forward de todas las ramas con upstream en cada repo git.
-Nunca hace merges reales ni toca ramas que se han separado del remoto.
+Fetches and fast-forwards every branch with an upstream, in every git repo.
+It never makes real merges and never touches branches that have diverged
+from the remote.
 {COMMON_HELP}
 """
 
@@ -23,7 +24,7 @@ def main(argv: list[str] | None = None) -> None:
     def pull(cwd: str, r: Report) -> None:
         e = fetch_all(cwd)
         if e is not None:
-            return r.err("falló el fetch", e)
+            return r.err("fetch failed", e)
 
         for b in branches(cwd):
             if not b.upstream:
@@ -31,9 +32,9 @@ def main(argv: list[str] | None = None) -> None:
             if b.gone:
                 r.skip(b.name, gone_why(b))
             elif b.ahead and b.behind:
-                r.err(b.name, "se ha separado del remoto: haz rebase o merge a mano")
+                r.err(b.name, "has diverged from the remote: rebase or merge by hand")
             elif not b.behind:
-                r.ok(b.name, f"{commits(b.ahead)} por subir: pushall" if b.ahead else "")
+                r.ok(b.name, f"{commits(b.ahead)} to push: pushall" if b.ahead else "")
             else:
                 if b.current:
                     res = git(["merge", "--ff-only", "--quiet", b.upstream], cwd)
@@ -42,7 +43,7 @@ def main(argv: list[str] | None = None) -> None:
                 if res.code == 0:
                     r.ok(b.name, f"+{commits(b.behind)}")
                 else:
-                    r.err(b.name, "tiene cambios locales que lo impiden" if b.current else "no se pudo actualizar")
+                    r.err(b.name, "local changes prevent it" if b.current else "could not be updated")
 
     for_each_repo(o, pull)
 

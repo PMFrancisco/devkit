@@ -1,11 +1,11 @@
 // Test scenario covering every case the tools handle.
 //
 //   origin.git            shared remote
-//   a/          (level 1) main and dev behind · subir with 1 commit to push
-//                         borrada: remote deleted, commits on the remote → safe to delete
-//                         sola: remote deleted, 1 local-only commit → NOT safe to delete
+//   a/          (level 1) main and dev behind; "ahead" has 1 commit to push
+//                         gone: remote deleted, commits on the remote → safe to delete
+//                         unmerged: remote deleted, 1 local-only commit → NOT safe to delete
 //                         local: no upstream
-//   grupo/b/    (level 2) main diverged from the remote · 1 uncommitted change · 1 stash
+//   group/b/    (level 2) main diverged from the remote · 1 uncommitted change · 1 stash
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,29 +20,29 @@ const commit = (cwd, msg) => git(cwd, 'commit', '-q', '--allow-empty', '-m', msg
 export function scenario(t) {
   const w = mkdtempSync(join(tmpdir(), 'devkit-'));
   t.after(() => rmSync(w, { recursive: true, force: true }));
-  const origin = join(w, 'origin.git'), autor = join(w, 'autor'), a = join(w, 'a'), b = join(w, 'grupo', 'b');
+  const origin = join(w, 'origin.git'), author = join(w, 'author'), a = join(w, 'a'), b = join(w, 'group', 'b');
 
   git(w, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
-  git(w, 'clone', '-q', 'origin.git', 'autor');
-  commit(autor, 'inicio');
-  git(autor, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:dev', 'HEAD:borrada', 'HEAD:sola', 'HEAD:subir');
+  git(w, 'clone', '-q', 'origin.git', 'author');
+  commit(author, 'initial');
+  git(author, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:dev', 'HEAD:gone', 'HEAD:unmerged', 'HEAD:ahead');
 
   git(w, 'clone', '-q', 'origin.git', 'a');
-  for (const br of ['dev', 'borrada', 'sola', 'subir']) git(a, 'branch', '-q', '--track', br, `origin/${br}`);
+  for (const br of ['dev', 'gone', 'unmerged', 'ahead']) git(a, 'branch', '-q', '--track', br, `origin/${br}`);
   git(a, 'branch', '-q', 'local');
-  git(a, 'checkout', '-q', 'sola'); commit(a, 'trabajo sin subir');
-  git(a, 'checkout', '-q', 'subir'); commit(a, 'para subir');
+  git(a, 'checkout', '-q', 'unmerged'); commit(a, 'trabajo sin ahead');
+  git(a, 'checkout', '-q', 'ahead'); commit(a, 'para ahead');
   git(a, 'checkout', '-q', 'main');
 
-  git(w, 'clone', '-q', 'origin.git', join('grupo', 'b'));
+  git(w, 'clone', '-q', 'origin.git', join('group', 'b'));
   commit(b, 'local'); // b's main will diverge from the remote
   writeFileSync(join(b, 'temp.txt'), 'x'); git(b, 'stash', 'push', '-q', '-u');
-  writeFileSync(join(b, 'nuevo.txt'), 'x');
+  writeFileSync(join(b, 'new.txt'), 'x');
 
-  commit(autor, 'nuevo');
-  git(autor, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:dev', ':borrada', ':sola');
+  commit(author, 'new');
+  git(author, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:dev', ':gone', ':unmerged');
 
-  return { w, origin, a, b, head: git(autor, 'rev-parse', 'HEAD') };
+  return { w, origin, a, b, head: git(author, 'rev-parse', 'HEAD') };
 }
 
 // Regex for one output line, accepting both the Unicode symbols and their ASCII fallback.
@@ -74,7 +74,7 @@ export function depsScenario(t) {
   file('legacy/node_modules/kept.js', 10);
   git(p, 'add', '.gitignore', 'src', 'shared');
   git(p, 'add', '-f', 'legacy/node_modules/kept.js');
-  git(p, 'commit', '-q', '-m', 'inicio');
+  git(p, 'commit', '-q', '-m', 'initial');
 
   file('node_modules/pkg/index.js', 3000);
   file('node_modules/pkg/README.md', 1000);

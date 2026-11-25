@@ -1,43 +1,43 @@
 # devkit (npm)
 
-Mis herramientas de línea de comandos. Funcionan en Linux, macOS y Windows.
-Solo necesitan Node ≥ 20 y git. Sin dependencias.
+Command-line tools for working with many git repos at once. They work on Linux, macOS and Windows.
+They only need Node ≥ 20 and git. No dependencies.
 
 ```bash
 npm install -g @pmfrancisco/devkit
 ```
 
-Probar sin instalar: `npx -p @pmfrancisco/devkit pullall`
+Try without installing: `npx -p @pmfrancisco/devkit pullall`
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `statusall` | Estado de todos los repos: rama actual, cambios sin commitear, stashes y qué ramas tienen commits por subir o bajar. No cambia nada. `--fetch` para compararlo con el remoto real. |
-| `pullall` | fetch + fast-forward de todas las ramas con upstream. Nunca hace merges. |
-| `pushall` | push de las ramas con commits por subir. Nunca fuerza, no publica ramas nuevas ni recrea ramas borradas. |
-| `pruneall` | Borra las ramas cuyo remoto ya no existe (PR mergeado), solo si todos sus commits siguen en el remoto. Nunca la rama actual. |
-| `switchall <rama>` | Cambia todos los repos a una rama, creando la local si solo existe en el remoto. `--default` para ir a la rama por defecto de cada uno (main, master…). Se salta los repos con cambios sin commitear. |
-| `cleanall` | Borra dependencias y cachés regenerables (`node_modules`, `.venv`, `__pycache__`, `target` de Rust…) para liberar disco. Solo las que git ignora y sin archivos versionados; nunca `.env` ni nada tuyo, y nunca sigue enlaces. `--build` incluye `dist/` y `build/`. |
-| `devkit` | `list`, `update` y `version` de la colección. |
+| `statusall` | Status of every repo: current branch, uncommitted changes, stashes, and which branches have commits to push or pull. Changes nothing. Use `--fetch` to compare against the real remote. |
+| `pullall` | fetch + fast-forward of every branch with an upstream. Never makes merges. |
+| `pushall` | Pushes branches that have commits to push. Never forces, never publishes new branches or recreates deleted ones. |
+| `pruneall` | Deletes branches whose remote is gone (merged PR), only if all their commits are still on the remote. Never the current branch. |
+| `switchall <branch>` | Switches every repo to a branch, creating the local one if it only exists on the remote. `--default` goes to each repo's default branch (main, master…). Skips repos with uncommitted changes. |
+| `cleanall` | Deletes regenerable dependencies and caches (`node_modules`, `.venv`, `__pycache__`, Rust `target`…) to free disk space. Only those git ignores and that have no tracked files; never `.env` or anything of yours, and it never follows links. `--build` also includes `dist/` and `build/`. |
+| `devkit` | `list`, `update` and `version` for the collection. |
 
-Todas buscan repos en `[carpeta]` (por defecto, la actual) hasta 2 niveles,
-procesan 8 repos en paralelo (`-j N`), aceptan `-h` y salen con código 1 si algo
-falló. Las que cambian algo (`pushall`, `pruneall`, `switchall`, `cleanall`) admiten `-n`/`--dry-run`.
+All of them look for repos in `[folder]` (default: the current one) up to 2 levels deep,
+process 8 repos in parallel (`-j N`), accept `-h`, and exit with code 1 if anything
+failed. The ones that change something (`pushall`, `pruneall`, `switchall`, `cleanall`) accept `-n`/`--dry-run`.
 
-Están pensadas para usarse juntas; cada una te dice cuál toca después:
+They are meant to be used together; each one tells you which one comes next:
 
 ```text
 $ statusall --fetch
-=== api === main · 2 cambios sin commitear
-  ↓ main (3 commits por bajar: pullall)
-  ↑ feature-x (1 commit por subir: pushall)
-  - fix-login (la rama remota ya no existe: pruneall)
+=== api === main · 2 uncommitted changes
+  ↓ main (3 commits to pull: pullall)
+  ↑ feature-x (1 commit to push: pushall)
+  - fix-login (remote branch no longer exists: pruneall)
 
-$ switchall --default  # todos a main/master
-$ pullall             # baja lo nuevo
-$ pushall             # sube lo tuyo
-$ pruneall            # limpia las ramas de PRs ya mergeados
-$ cleanall -n         # ¿cuánto disco ocupan las dependencias?
+$ switchall --default   # everything to main/master
+$ pullall               # pull what is new
+$ pushall               # push what is yours
+$ pruneall              # clean up branches of merged PRs
+$ cleanall -n           # how much disk do the dependencies take?
 ```
 
-También disponible en PyPI: `uv tool install pmfrancisco-devkit`.
-Código y documentación: https://github.com/PMFrancisco/devkit
+Also available on PyPI: `uv tool install pmfrancisco-devkit`.
+Code and documentation: https://github.com/PMFrancisco/devkit

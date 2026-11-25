@@ -8,15 +8,15 @@ from .cli import entrypoint, git
 from .repos import COMMON_HELP, Report, branches, fetch_all, first_line, for_each_repo, parse_args
 
 HELP = f"""
-Uso: pruneall [carpeta] [-j N] [--dry-run]
+Usage: pruneall [folder] [-j N] [--dry-run]
 
-Hace fetch y borra las ramas locales cuya rama remota ya no existe (normalmente,
-porque se mergeó el PR), en cada repo git. Solo borra una rama si todos sus
-commits siguen en algún remoto, así que no se pierde trabajo. Las que tienen
-commits que solo existen en local (por ejemplo, tras un squash merge) se avisan
-pero no se tocan. Nunca borra la rama actual.
+Fetches, then deletes local branches whose remote branch no longer exists
+(usually because the PR was merged), in every git repo. A branch is only
+deleted if all its commits are still on some remote, so no work is lost.
+Branches with commits that only exist locally (for example, after a squash
+merge) are reported but left alone. It never deletes the current branch.
 {COMMON_HELP}
-  -n, --dry-run  muestra qué borraría, sin borrar nada
+  -n, --dry-run  show what would be deleted, without deleting anything
 """
 
 
@@ -27,24 +27,24 @@ def main(argv: list[str] | None = None) -> None:
     def prune(cwd: str, r: Report) -> None:
         e = fetch_all(cwd)
         if e is not None:
-            return r.err("falló el fetch", e)
+            return r.err("fetch failed", e)
 
         for b in branches(cwd):
             if not b.gone:
                 continue
             if b.current:
-                r.skip(b.name, "es la rama actual: switchall --default")
+                r.skip(b.name, "it is the current branch: switchall --default")
                 continue
             if not b.safe:
-                r.skip(b.name, f"tiene commits que solo están en local; si sobra: git branch -D {b.name}")
+                r.skip(b.name, f"has commits that only exist locally; if not needed: git branch -D {b.name}")
             elif o.dry_run:
-                r.todo(b.name, "se borraría")
+                r.todo(b.name, "would be deleted")
             else:
                 res = git(["branch", "-D", "--quiet", b.name], cwd)
                 if res.code == 0:
-                    r.ok(b.name, "borrada")
+                    r.ok(b.name, "deleted")
                 else:
-                    r.err(b.name, f"no se pudo borrar: {first_line(res.stderr)}")
+                    r.err(b.name, f"could not delete: {first_line(res.stderr)}")
 
     for_each_repo(o, prune)
 

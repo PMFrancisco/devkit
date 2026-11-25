@@ -13,8 +13,8 @@ from typing import Callable, Optional
 from .cli import ERR, INFO, OK, SKIP, TODO, bold, dim, fail, git, green, help_if, red, require_git, yellow
 
 COMMON_HELP = """
-  [carpeta]   dónde buscar repos, hasta 2 niveles (por defecto, la actual)
-  -j N        repos en paralelo (por defecto 8)"""
+  [folder]    where to look for repos, up to 2 levels deep (default: current folder)
+  -j N        repos processed in parallel (default 8)"""
 
 
 @dataclass
@@ -50,7 +50,7 @@ def parse_args(
                 if o.jobs < 1:
                     raise ValueError
             except (IndexError, ValueError):
-                fail("-j necesita un número entero mayor que 0")
+                fail("-j needs an integer greater than 0")
         elif dry_run and a in ("-n", "--dry-run"):
             o.dry_run = True
         elif fetch and a == "--fetch":
@@ -58,19 +58,19 @@ def parse_args(
         elif a in flags:
             o.flags.add(a)
         elif a.startswith("-") and a != "-":
-            fail(f"opción desconocida: {a} (usa -h para ver la ayuda)")
+            fail(f"unknown option: {a} (use -h for help)")
         else:
             positional.append(a)
         i += 1
     names = args(o) if args else []
     if len(positional) < len(names):
-        fail(f"falta el argumento <{names[len(positional)]}> (usa -h para ver la ayuda)")
+        fail(f"missing argument <{names[len(positional)]}> (use -h for help)")
     o.args, positional = positional[: len(names)], positional[len(names) :]
     if len(positional) > 1:
-        fail(f"sobra el argumento: {positional[1]}")
+        fail(f"unexpected argument: {positional[1]}")
     o.root = Path(positional[0] if positional else ".").resolve()
     if not o.root.exists():
-        fail(f"no existe la carpeta {o.root}")
+        fail(f"folder not found: {o.root}")
     return o
 
 
@@ -136,8 +136,8 @@ def fetch_all(cwd: str) -> str | None:
 def gone_why(b: Branch) -> str:
     """Shared explanation for a branch whose remote is gone."""
     if b.safe:
-        return "la rama remota ya no existe: pruneall"
-    return "la rama remota ya no existe y tiene commits que solo están en local"
+        return "remote branch no longer exists: pruneall"
+    return "remote branch no longer exists and it has commits that only exist locally"
 
 
 def commits(n: int) -> str:
@@ -182,17 +182,17 @@ def for_each_repo(
     require_git()
     repos = find_repos(o.root)
     if not repos:
-        print(f"{INFO} No hay repos git en {o.root}")
+        print(f"{INFO} No git repos found in {o.root}")
         return
     if o.dry_run:
-        print(f"{INFO} Simulación (--dry-run): no se cambia nada")
+        print(f"{INFO} Dry run (--dry-run): nothing is changed")
 
     def run(d: Path) -> Report:
         r = Report()
         try:
             fn(str(d), r)
         except Exception as e:  # noqa: BLE001 - one broken repo must not stop the others
-            r.err("error inesperado", str(e))
+            r.err("unexpected error", str(e))
         return r
 
     failed = False

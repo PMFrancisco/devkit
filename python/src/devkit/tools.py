@@ -4,11 +4,11 @@ Keep in sync with npm/src/tools.ts (checked by the tests).
 """
 
 TOOLS = {
-    "devkit": "gestiona esta colección de herramientas",
-    "statusall": "estado de todos los repos: cambios y ramas por subir o bajar",
-    "pullall": "fetch + fast-forward de todas las ramas de todos los repos",
-    "pushall": "push de las ramas que van por delante del remoto",
-    "pruneall": "borra las ramas cuyo remoto ya no existe, si es seguro",
-    "switchall": "cambia todos los repos a una rama (o a la de por defecto)",
-    "cleanall": "borra dependencias y cachés (node_modules, .venv…) que git ignora",
+    "devkit": "manages this collection of tools",
+    "statusall": "status of every repo: changes and branches to push or pull",
+    "pullall": "fetch + fast-forward every branch of every repo",
+    "pushall": "push branches that are ahead of their remote",
+    "pruneall": "delete branches whose remote is gone, when it is safe",
+    "switchall": "switch every repo to a branch (or to its default branch)",
+    "cleanall": "delete git-ignored dependencies and caches (node_modules, .venv…)",
 }

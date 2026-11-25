@@ -52,7 +52,7 @@ export function formatSize(n: number): string {
 
 /** Checks that git is installed; otherwise reports it and exits. */
 export async function requireGit(): Promise<void> {
-  if ((await git(['--version'])).code !== 0) fail('git no está instalado o no está en el PATH');
+  if ((await git(['--version'])).code !== 0) fail('git is not installed or not in PATH');
 }
 
 export function fail(msg: string, code = 1): never {
