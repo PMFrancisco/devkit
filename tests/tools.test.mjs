@@ -207,6 +207,36 @@ for (const impl of IMPLS) {
       });
     }
 
+    test('devkit help shows the general help, and devkit help <tool> the help of that tool', () => {
+      const general = run('devkit', 'help');
+      assert.equal(general.status, 0);
+      assert.match(general.stdout, /^Usage: devkit <command>/);
+      assert.match(general.stdout, /^  help \[tool\]\s+Show the help of a tool$/m);
+      assert.equal(run('devkit', '--help').stdout, general.stdout);
+      assert.equal(run('devkit').stdout, general.stdout);
+      assert.equal(run('devkit', 'help', 'devkit').stdout, general.stdout);
+      for (const tool of TOOLS) {
+        const viaDevkit = run('devkit', 'help', tool);
+        assert.equal(viaDevkit.status, 0, `devkit help ${tool}`);
+        assert.equal(viaDevkit.stdout, run(tool, '-h').stdout, `devkit help ${tool}`);
+      }
+    });
+
+    test('devkit fails with a suggestion on a mistyped command, and on a tool or unknown help topic', () => {
+      let r = run('devkit', 'lsit');
+      assert.equal(r.status, 1);
+      assert.equal(r.stdout, '');
+      assert.match(r.stderr, /unknown command: lsit\. Did you mean list\?/);
+      assert.match(run('devkit', 'hlep').stderr, /Did you mean help\?/);
+      assert.match(run('devkit', 'xyz').stderr, /unknown command: xyz \(run devkit to see the available commands\)/);
+      r = run('devkit', 'pullall');
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /pullall is not a devkit command: it is a tool, run it directly \(try: pullall -h\)/);
+      r = run('devkit', 'help', 'nope');
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /unknown tool: nope \(run devkit list to see the available tools\)/);
+    });
+
     test('output uses \\n line endings on every OS (no \\r from Windows text mode)', (t) => {
       const s = scenario(t);
       for (const [tool, ...args] of [['statusall'], ['pullall'], ['devkit', 'list'], ['pullall', '-h']]) {
@@ -236,7 +266,8 @@ test('cleanall: both implementations produce exactly the same output', { skip: I
 test('both implementations produce exactly the same output', { skip: IMPLS.find((i) => i.skip)?.skip }, (t) => {
   const steps = [['statusall'], ['statusall', '--fetch'], ['switchall', 'dev', '-n'], ['switchall', 'dev'],
     ['switchall', '--default'], ['pullall'], ['pushall', '-n'], ['pushall'], ['pruneall', '-n'], ['pruneall'],
-    ['switchall', 'does-not-exist'], ['statusall'], ['devkit', 'list']];
+    ['switchall', 'does-not-exist'], ['statusall'], ['devkit', 'list'], ['devkit'], ['devkit', 'help', 'cleanall'],
+    ['devkit', 'lsit'], ['devkit', 'pullall'], ['devkit', 'help', 'nope']];
   const [npm, py] = IMPLS.map((impl) => {
     const s = scenario(t);
     return steps.map(([tool, ...args]) => {

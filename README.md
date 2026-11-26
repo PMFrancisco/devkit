@@ -25,7 +25,7 @@ Update: `devkit update` (uses npm, uv, pipx or pip, depending on how it was inst
 | `pruneall` | Deletes branches whose remote is gone (merged PR), only if all their commits are still on the remote. Never the current branch. |
 | `switchall <branch>` | Switches every repo to a branch, creating the local one if it only exists on the remote. `--default` goes to each repo's default branch (main, master…). Skips repos with uncommitted changes. |
 | `cleanall` | Deletes regenerable dependencies and caches (`node_modules`, `.venv`, `__pycache__`, Rust `target`…) to free disk space. Only those git ignores and that have no tracked files; never `.env` or anything of yours, and it never follows links. `--build` also includes `dist/` and `build/`. |
-| `devkit` | `list`, `update` and `version` for the collection. |
+| `devkit` | `list`, `help [tool]`, `update` and `version` for the collection. |
 
 All of them look for repos in `[folder]` (default: the current one) up to 2 levels deep,
 process 8 repos in parallel (`-j N`), accept `-h`, and exit with code 1 if anything
