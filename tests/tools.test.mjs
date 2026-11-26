@@ -207,6 +207,14 @@ for (const impl of IMPLS) {
       });
     }
 
+    test('output uses \\n line endings on every OS (no \\r from Windows text mode)', (t) => {
+      const s = scenario(t);
+      for (const [tool, ...args] of [['statusall'], ['pullall'], ['devkit', 'list'], ['pullall', '-h']]) {
+        const r = run(tool, ...args, ...(tool === 'devkit' || args.includes('-h') ? [] : [s.w]));
+        assert.doesNotMatch(r.stdout + r.stderr, /\r/, `${tool} ${args.join(' ')} printed a \\r`);
+      }
+    });
+
     test('devkit list shows every tool', () => {
       const out = run('devkit', 'list').stdout;
       for (const tool of ['devkit', ...TOOLS]) assert.match(out, new RegExp(`^  ${tool}\\s+\\S`, 'm'));

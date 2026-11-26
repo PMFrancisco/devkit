@@ -13,7 +13,8 @@ IS_WIN = sys.platform == "win32"
 # Force UTF-8 output: on Windows the console may use another encoding
 for _stream in (sys.stdout, sys.stderr):
     try:
-        _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+        # newline="\n": never translate to \r\n on Windows, so the output is the same as Node's
+        _stream.reconfigure(encoding="utf-8", errors="replace", newline="\n")  # type: ignore[union-attr]
     except AttributeError:
         pass
 
