@@ -15,7 +15,8 @@ jobs:
         python: ['3.13']
         include:
           # Minimum supported versions
-          - { os: ubuntu-latest, node: '20', python: '3.9' }
+          # (pinned: ubuntu-latest no longer ships Python 3.9)
+          - { os: ubuntu-24.04, node: '20', python: '3.9' }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
