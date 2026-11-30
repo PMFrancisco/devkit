@@ -9,7 +9,7 @@ import { scenario, depsScenario, git, L } from './scenario.mjs';
 
 const TOOLS = ['statusall', 'pullall', 'pushall', 'pruneall', 'switchall', 'cleanall'];
 const ARGS = { switchall: ['main'] }; // required arguments before [folder]
-const SEPARADO = 'has diverged from the remote: rebase or merge by hand';
+const DIVERGED = 'has diverged from the remote: rebase or merge by hand';
 
 for (const impl of IMPLS) {
   describe(`[${impl.name}]`, { skip: impl.skip }, () => {
@@ -48,7 +48,7 @@ for (const impl of IMPLS) {
       assert.match(r.stdout, L('ok', 'dev', '+1 commit'));
       assert.match(r.stdout, L('ok', 'ahead', '1 commit to push: pushall'));
       assert.match(r.stdout, L('skip', 'gone', 'remote branch no longer exists: pruneall'));
-      assert.match(r.stdout, L('err', 'main', SEPARADO));
+      assert.match(r.stdout, L('err', 'main', DIVERGED));
       assert.doesNotMatch(r.stdout, /^  \S+ local\b/m, 'ignores branches without upstream');
       assert.equal(git(s.a, 'rev-parse', 'main'), s.head);
       assert.equal(git(s.a, 'rev-parse', 'dev'), s.head);
@@ -71,7 +71,7 @@ for (const impl of IMPLS) {
       assert.equal(r.status, 1, 'exits with 1 because group/b has diverged');
       assert.match(r.stdout, L('ok', 'ahead', '+1 commit'));
       assert.match(r.stdout, L('ok', 'main', '1 commit to pull: pullall'));
-      assert.match(r.stdout, L('err', 'main', SEPARADO));
+      assert.match(r.stdout, L('err', 'main', DIVERGED));
       assert.equal(git(s.origin, 'rev-parse', 'ahead'), git(s.a, 'rev-parse', 'ahead'));
       assert.equal(git(s.origin, 'rev-parse', 'main'), bRemote, 'does not force the diverged main');
       assert.throws(() => git(s.origin, 'rev-parse', '--verify', 'gone'), 'does not recreate deleted branches');

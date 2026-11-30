@@ -30,8 +30,8 @@ export function scenario(t) {
   git(w, 'clone', '-q', 'origin.git', 'a');
   for (const br of ['dev', 'gone', 'unmerged', 'ahead']) git(a, 'branch', '-q', '--track', br, `origin/${br}`);
   git(a, 'branch', '-q', 'local');
-  git(a, 'checkout', '-q', 'unmerged'); commit(a, 'trabajo sin ahead');
-  git(a, 'checkout', '-q', 'ahead'); commit(a, 'para ahead');
+  git(a, 'checkout', '-q', 'unmerged'); commit(a, 'unpushed work');
+  git(a, 'checkout', '-q', 'ahead'); commit(a, 'to push');
   git(a, 'checkout', '-q', 'main');
 
   git(w, 'clone', '-q', 'origin.git', join('group', 'b'));
