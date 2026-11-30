@@ -22,6 +22,7 @@ const py = p('python/pyproject.toml');
 writeFileSync(py, readFileSync(py, 'utf8').replace(/^version = ".+"/m, `version = "${version}"`));
 
 git('add', 'npm/package.json', 'python/pyproject.toml');
-git('commit', '-q', '-m', `v${version}`);
-git('tag', `v${version}`);
+git('commit', '-q', '-m', `chore(release): ${version}`);
+// Annotated tag: `git push --follow-tags` only pushes annotated tags
+git('tag', '-a', `v${version}`, '-m', `v${version}`);
 console.log(`✔ v${version} is ready. Publish with: git push --follow-tags`);
