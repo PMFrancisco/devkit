@@ -1,7 +1,11 @@
 # devkit
 
-Command-line tools for working with many git repos at once, for **Linux, macOS and Windows**,
-published on **npm** (TypeScript) and **PyPI** (Python). No dependencies.
+Command-line tools for working with many git repos at once: see how they all
+stand, pull, push, clean up merged branches, switch branches and free disk
+space, in every repo of a folder with a single command.
+
+Works on **Linux, macOS and Windows**. Available on **npm** and **PyPI**, with no
+dependencies.
 
 ## Install
 
@@ -11,9 +15,20 @@ published on **npm** (TypeScript) and **PyPI** (Python). No dependencies.
 | uv | `uv tool install pmfrancisco-devkit` | git (uv downloads Python if needed) |
 | pipx | `pipx install pmfrancisco-devkit` | Python ≥ 3.9, git |
 
-Try without installing: `npx -p @pmfrancisco/devkit pullall` or `uvx --from pmfrancisco-devkit pullall`.
+Try it without installing: `npx -p @pmfrancisco/devkit statusall` or
+`uvx --from pmfrancisco-devkit statusall`.
 
-Update: `devkit update` (uses npm, uv, pipx or pip, depending on how it was installed).
+## Quick start
+
+Go to the folder where you keep your repos and run:
+
+```bash
+statusall --fetch   # how every repo and branch stands
+pullall             # bring every branch up to date
+```
+
+Every tool looks for git repos in the current folder (or the one you pass) and
+up to 2 levels below it, so `~/code/api` and `~/code/clients/web` are both found.
 
 ## Tools
 
@@ -27,11 +42,19 @@ Update: `devkit update` (uses npm, uv, pipx or pip, depending on how it was inst
 | `cleanall` | Deletes regenerable dependencies and caches (`node_modules`, `.venv`, `__pycache__`, Rust `target`…) to free disk space. Only those git ignores and that have no tracked files; never `.env` or anything of yours, and it never follows links. `--build` also includes `dist/` and `build/`. |
 | `devkit` | `list`, `help [tool]`, `update` and `version` for the collection. |
 
-All of them look for repos in `[folder]` (default: the current one) up to 2 levels deep,
-process 8 repos in parallel (`-j N`), accept `-h`, and exit with code 1 if anything
-failed. The ones that change something (`pushall`, `pruneall`, `switchall`, `cleanall`) accept `-n`/`--dry-run`.
+### Common options
 
-They are meant to be used together; each one tells you which one comes next:
+- `[folder]`: where to look for repos (default: the current folder)
+- `-j N`: how many repos to process in parallel (default: 8)
+- `-h`: help of the tool
+- `-n`, `--dry-run`: show what would change, without changing anything
+  (`pushall`, `pruneall`, `switchall` and `cleanall`)
+
+They exit with code 1 if anything failed, so they also work in scripts.
+
+## Typical workflow
+
+The tools are meant to be used together, and each one tells you which one comes next:
 
 ```text
 $ statusall --fetch
@@ -47,63 +70,24 @@ $ pruneall              # clean up branches of merged PRs
 $ cleanall -n           # how much disk do the dependencies take?
 ```
 
-## Layout
-
-```
-npm/                 npm package (TypeScript → dist/)
-  src/cli.ts         utilities: git(), colors, symbols, help…
-  src/repos.ts       what the *all tools share: arguments, repo discovery, branch state, output
-  src/tools.ts       registry: name → description
-  src/<tool>.ts      one tool per file
-python/              PyPI package
-  src/devkit/cli.py      the same utilities
-  src/devkit/repos.py    same as repos.ts
-  src/devkit/tools.py    the same registry
-  src/devkit/<tool>.py   one tool per file
-tests/               black-box tests that run against BOTH implementations
-  scenario.mjs       test repos covering every case (ahead, behind, diverged…)
-scripts/             new.mjs (create a tool) and release.mjs (bump versions)
-```
-
-Every tool exists twice, once per ecosystem. The tests in `tests/` run the same
-scenarios against both and check that they produce **exactly the same output**, and
-that both packages declare the same commands and version.
-
-## Development
-
-Requirements: Node ≥ 20, Python ≥ 3.9, git.
+## Help
 
 ```bash
-npm ci --prefix npm          # installs TypeScript
-npm test                     # builds and runs all the tests
-npm run new -- my-tool "what it does"   # creates the tool in TS and Python and registers it
+devkit                # list every tool
+devkit help pullall   # help of one tool (same as pullall -h)
 ```
 
-Use your local version as if it were installed:
+## Update and uninstall
 
-```bash
-cd npm && npm link           # npm commands pointing to your clone (npm run dev rebuilds on save)
-uv tool install -e ./python  # or the Python ones, in editable mode
-```
+`devkit update` updates devkit with whatever you installed it with (npm, uv,
+pipx or pip). To uninstall:
 
-Rules to keep everything working on the 3 systems:
+| Installed with | Command |
+|---|---|
+| npm | `npm uninstall -g @pmfrancisco/devkit` |
+| uv | `uv tool uninstall pmfrancisco-devkit` |
+| pipx | `pipx uninstall pmfrancisco-devkit` |
 
-- Standard library only. No bash and no Unix commands (`grep`, `sed`, `rm`…).
-- Run programs with `git()` from `cli.ts`/`cli.py` (no shell), never with command strings.
-- Paths with `path.join` / `pathlib`, never by concatenating `/`.
+## License
 
-## Publishing
-
-```bash
-npm run release -- patch     # bumps the version in both packages, commit + tag
-git push --follow-tags       # CI runs the tests and publishes to npm and PyPI
-```
-
-One-time setup, using *trusted publishing* (no tokens):
-
-- **PyPI**: on pypi.org → *Publishing* → *Add a pending publisher*: repo
-  `PMFrancisco/devkit`, workflow `release.yml`, environment `pypi`.
-  Also create the `pypi` environment on GitHub (*Settings → Environments*).
-- **npm**: publish the first version by hand (`cd npm && npm publish`).
-  Then, on npmjs.com → package → *Settings* → *Trusted publishing*:
-  repo `PMFrancisco/devkit`, workflow `release.yml`.
+[MIT](LICENSE)
