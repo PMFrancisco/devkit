@@ -1,6 +1,6 @@
 {
   "name": "@pmfrancisco/devkit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Cross-platform CLI tools to keep many git repos in sync at once: status, pull, push, prune, switch and clean",
   "license": "MIT",
   "type": "module",
